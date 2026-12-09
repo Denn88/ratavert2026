@@ -687,6 +687,58 @@ const css = `
     .status-bar { grid-template-columns:repeat(2,1fr); }
     .an-grid    { grid-template-columns:1fr; }
   }
+  /* ── Final-requirements additions: auth, notifications, audit log ── */
+  .auth-logo { width:30px; height:30px; border-radius:50%; }
+  .login-ok { padding:10px 12px; border-radius:8px; margin-bottom:16px; font-size:13px;
+    background:rgba(16,185,129,.1); border:1px solid rgba(16,185,129,.35); color:var(--accent); }
+  .auth-info { font-size:14px; line-height:1.55; color:var(--text); margin-bottom:16px; }
+  .auth-row-end { display:flex; justify-content:flex-end; margin:-6px 0 14px; }
+  .auth-link { background:none; border:none; color:var(--accent); cursor:pointer; font:inherit; font-size:13px; padding:0; text-decoration:underline; }
+  .auth-link:disabled { color:var(--dim); cursor:default; text-decoration:none; }
+  .auth-alt { margin-top:16px; text-align:center; font-size:13px; color:var(--dim); }
+  .code-in { font-family:var(--font-mono); font-size:22px; letter-spacing:8px; text-align:center; }
+  .notif-panel { width:380px; max-height:480px; }
+  .notif-hdr { display:flex; justify-content:space-between; align-items:center; gap:8px; position:sticky; top:0; background:var(--surface); z-index:1; }
+  .notif-tabs button { background:none; border:1px solid var(--border); color:var(--dim); border-radius:5px; padding:2px 8px; margin-left:4px; cursor:pointer; font-family:var(--font-mono); font-size:10px; }
+  .notif-tabs button.on { border-color:var(--accent); color:var(--accent); }
+  .notif-readall { display:block; width:100%; text-align:left; padding:8px 14px; background:none; border:none; border-bottom:1px solid var(--border); color:var(--accent); cursor:pointer; font-size:12px; font-family:var(--font-mono); }
+  .notif-item { display:flex; gap:8px; align-items:flex-start; cursor:default; }
+  .notif-item.unread { background:rgba(16,185,129,.06); }
+  .notif-item.read .notif-title { color:var(--dim); font-weight:600; }
+  .notif-main { flex:1; cursor:pointer; min-width:0; }
+  .notif-title { color:var(--text); }
+  .notif-item.nt-detection .notif-title, .notif-item.nt-alert .notif-title { color:var(--red); }
+  .notif-msg { font-size:13px; color:var(--text); margin-top:3px; line-height:1.4; }
+  .unread-dot { display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--accent); margin-right:6px; vertical-align:middle; }
+  .notif-toggle { flex-shrink:0; background:none; border:1px solid var(--border); color:var(--dim); border-radius:5px; padding:3px 7px; font-size:10px; font-family:var(--font-mono); cursor:pointer; }
+  .notif-toggle:hover { border-color:var(--accent); color:var(--accent); }
+  .acct-note { font-size:12px; color:var(--dim); margin:-6px 0 14px; }
+  .acct-result { position:relative; padding:12px 36px 12px 14px; margin-bottom:14px; border-radius:8px; font-size:13px; line-height:1.5;
+    background:rgba(16,185,129,.08); border:1px solid rgba(16,185,129,.35); color:var(--text); }
+  .acct-result.warn { background:rgba(251,146,60,.08); border-color:rgba(251,146,60,.4); }
+  .acct-result-x { position:absolute; top:8px; right:10px; background:none; border:none; color:var(--dim); cursor:pointer; }
+  .temp-pw { font-family:var(--font-mono); background:var(--panel); padding:2px 6px; border-radius:4px; color:var(--accent); }
+  .mini-pill { display:inline-block; margin-left:6px; font-size:9px; letter-spacing:1px; padding:1px 6px; border-radius:4px; font-family:var(--font-mono); }
+  .mini-pill.warn { color:var(--orange); border:1px solid var(--orange); }
+  .acct-mini-btn { margin-left:8px; background:none; border:none; color:var(--accent); cursor:pointer; font-size:11px; text-decoration:underline; }
+  .log-filters { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:14px; }
+  .lf-q { flex:1 1 260px; }
+  .lf-date { display:flex; align-items:center; gap:6px; font-size:11px; color:var(--dim); font-family:var(--font-mono); }
+  .audit-table td.mono { font-family:var(--font-mono); font-size:12px; white-space:nowrap; }
+  .audit-table td.desc { min-width:240px; color:var(--text); }
+  .audit-table th, .audit-table td { padding-left:12px; }
+  .role-chip, .st-chip { font-family:var(--font-mono); font-size:10px; letter-spacing:1px; padding:2px 7px; border-radius:4px; border:1px solid var(--border); text-transform:uppercase; white-space:nowrap; }
+  .rc-admin { color:var(--yellow); border-color:var(--yellow); }
+  .rc-user { color:var(--teal); border-color:var(--teal); }
+  .rc-device { color:var(--accent); border-color:var(--accent); }
+  .st-success { color:var(--accent); border-color:var(--accent); }
+  .st-failed { color:var(--red); border-color:var(--red); }
+  .st-warning, .st-pending { color:var(--orange); border-color:var(--orange); }
+  .log-pager { display:flex; align-items:center; justify-content:flex-end; gap:10px; margin-top:12px; font-size:12px; color:var(--dim); font-family:var(--font-mono); }
+  @media (max-width: 640px) {
+    .notif-panel { width:auto; }
+    .log-filters > * { flex:1 1 100%; }
+  }
 `;
 
 const stEl = document.createElement("style");
@@ -760,7 +812,7 @@ function PasswordField({ value, onChange, placeholder, onKeyDown, className = "l
 }
 
 // ── Landing ───────────────────────────────────────────────────────────────────
-function LandingPage({ onLogin, theme, onToggleTheme }) {
+function LandingPage({ onLogin, onRegister, theme, onToggleTheme }) {
   const [tick, setTick] = useState(0);
   useEffect(() => { const t = setInterval(() => setTick((v) => v + 1), 2000); return () => clearInterval(t); }, []);
   const seq = ["LIGHTS", "ULTRASONIC", "DIFFUSER", "HORN", "VIBRATE"];
@@ -773,6 +825,7 @@ function LandingPage({ onLogin, theme, onToggleTheme }) {
         <div className="land-btns">
           <button className="theme-toggle" onClick={onToggleTheme}>{theme === "dark" ? "☀ Light" : "☾ Dark"}</button>
           <button className="lbtn lbtn-ghost" onClick={onLogin}>Sign In</button>
+          <button className="lbtn lbtn-ghost" onClick={onRegister}>Register</button>
           <button className="lbtn lbtn-solid" onClick={onLogin}><span className="lb-long">Launch Dashboard</span><span className="lb-short">Launch</span> →</button>
         </div>
       </nav>
@@ -825,8 +878,29 @@ function LandingPage({ onLogin, theme, onToggleTheme }) {
   );
 }
 
+// ── Auth screens: shared frame ────────────────────────────────────────────────
+function AuthFrame({ theme, onToggleTheme, subtitle, children }) {
+  return (
+    <div className="login-wrap">
+      <div className="login-bg" /><div className="grid-ov" style={{ opacity: 0.4 }} />
+      <button className="theme-toggle" style={{ position: "absolute", top: 24, right: 24, zIndex: 6 }} onClick={onToggleTheme}>{theme === "dark" ? "☀ Light" : "☾ Dark"}</button>
+      <div className="login-card">
+        <div className="login-brand"><img src="/logo.png" alt="" className="auth-logo" />RATAVERT</div>
+        <div className="login-sub">{subtitle}</div>
+        {children}
+      </div>
+    </div>
+  );
+}
+const PW_RULE = "At least 8 characters, with letters and numbers";
+function pwProblem(p) {
+  if (p.length < 8) return "Password must be at least 8 characters.";
+  if (!/[A-Za-z]/.test(p) || !/[0-9]/.test(p)) return "Password must contain both letters and numbers.";
+  return "";
+}
+
 // ── Login ─────────────────────────────────────────────────────────────────────
-function LoginPage({ onSuccess, onBack, theme, onToggleTheme }) {
+function LoginPage({ onSuccess, onBack, onRegister, onForgot, onNeedVerify, notice, theme, onToggleTheme }) {
   const [user, setUser] = useState("");
   const [pass, setPass] = useState("");
   const [err, setErr] = useState("");
@@ -834,12 +908,13 @@ function LoginPage({ onSuccess, onBack, theme, onToggleTheme }) {
 
   async function doLogin() {
     setErr("");
-    if (!user || !pass) { setErr("Enter both username and password."); return; }
+    if (!user || !pass) { setErr("Enter your username or email and your password."); return; }
     setLoading(true);
     try {
       const { token, user: acc } = await api.login(user.trim().toLowerCase(), pass);
       onSuccess(token, acc);
     } catch (e) {
+      if (e.code === "EMAIL_NOT_VERIFIED" && e.data?.email) { onNeedVerify(e.data.email); return; }
       setErr(e.message || "Invalid credentials.");
     } finally {
       setLoading(false);
@@ -847,39 +922,209 @@ function LoginPage({ onSuccess, onBack, theme, onToggleTheme }) {
   }
 
   return (
-    <div className="login-wrap">
-      <div className="login-bg" /><div className="grid-ov" style={{ opacity: 0.4 }} />
-      <button className="theme-toggle" style={{ position: "absolute", top: 24, right: 24, zIndex: 6 }} onClick={onToggleTheme}>{theme === "dark" ? "☀ Light" : "☾ Dark"}</button>
-      <div className="login-card">
-        <div className="login-brand"><span className="pdot" style={{ background: "var(--accent)" }} />RATAVERT</div>
-        <div className="login-sub">// SECURE ACCESS · MONITORING SYSTEM</div>
-
-        {err && <div className="login-err">{err}</div>}
-
-        <div className="login-field">
-          <label className="login-lbl">Username</label>
-          <input className={`login-in ${err ? "err" : ""}`} placeholder="Username"
-            value={user} onChange={(e) => { setUser(e.target.value); setErr(""); }}
-            onKeyDown={(e) => e.key === "Enter" && doLogin()} />
-        </div>
-        <div className="login-field">
-          <label className="login-lbl">Password</label>
-          <PasswordField
-            value={pass}
-            placeholder="Password"
-            error={!!err}
-            onChange={(e) => { setPass(e.target.value); setErr(""); }}
-            onKeyDown={(e) => e.key === "Enter" && doLogin()}
-          />
-        </div>
-
-        <button className="login-btn" onClick={doLogin} disabled={loading}>
-          {loading ? <><div className="spin" />Authenticating…</> : "→ Sign In"}
-        </button>
-
-        <button className="login-back" onClick={onBack}>← Back to landing page</button>
+    <AuthFrame theme={theme} onToggleTheme={onToggleTheme} subtitle="// SECURE ACCESS · MONITORING SYSTEM">
+      {notice && <div className="login-ok">{notice}</div>}
+      {err && <div className="login-err">{err}</div>}
+      <div className="login-field">
+        <label className="login-lbl">Username or email</label>
+        <input className={`login-in ${err ? "err" : ""}`} placeholder="Username or email" autoComplete="username"
+          value={user} onChange={(e) => { setUser(e.target.value); setErr(""); }}
+          onKeyDown={(e) => e.key === "Enter" && doLogin()} />
       </div>
-    </div>
+      <div className="login-field">
+        <label className="login-lbl">Password</label>
+        <PasswordField value={pass} placeholder="Password" error={!!err}
+          onChange={(e) => { setPass(e.target.value); setErr(""); }}
+          onKeyDown={(e) => e.key === "Enter" && doLogin()} />
+      </div>
+      <div className="auth-row-end"><button className="auth-link" onClick={onForgot}>Forgot password?</button></div>
+      <button className="login-btn" onClick={doLogin} disabled={loading}>
+        {loading ? <><div className="spin" />Authenticating…</> : "→ Sign In"}
+      </button>
+      <div className="auth-alt">No account yet? <button className="auth-link" onClick={onRegister}>Create an account</button></div>
+      <button className="login-back" onClick={onBack}>← Back to landing page</button>
+    </AuthFrame>
+  );
+}
+
+// ── Register ──────────────────────────────────────────────────────────────────
+function RegisterPage({ onRegistered, onLogin, theme, onToggleTheme }) {
+  const [f, setF] = useState({ username: "", email: "", password: "", confirm: "", deviceCode: "" });
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const set = (k) => (e) => { setF({ ...f, [k]: e.target.value }); setErr(""); };
+
+  async function submit() {
+    const username = f.username.trim().toLowerCase();
+    const email = f.email.trim().toLowerCase();
+    if (!/^[a-z0-9._-]{3,32}$/.test(username)) { setErr("Username must be 3–32 characters: letters, numbers, dot, dash or underscore."); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { setErr("Enter a valid email address."); return; }
+    const p = pwProblem(f.password); if (p) { setErr(p); return; }
+    if (f.password !== f.confirm) { setErr("Passwords don't match."); return; }
+    setBusy(true);
+    try {
+      const r = await api.register({ username, email, password: f.password, deviceCode: f.deviceCode.trim() || undefined });
+      onRegistered(r.email, r.emailSent);
+    } catch (e) {
+      setErr(e.message || "Registration failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <AuthFrame theme={theme} onToggleTheme={onToggleTheme} subtitle="// CREATE ACCOUNT · EMAIL VERIFICATION REQUIRED">
+      {err && <div className="login-err">{err}</div>}
+      <div className="login-field"><label className="login-lbl">Username</label>
+        <input className="login-in" placeholder="e.g. juandelacruz" value={f.username} onChange={set("username")} autoComplete="username" /></div>
+      <div className="login-field"><label className="login-lbl">Email address</label>
+        <input className="login-in" type="email" placeholder="you@example.com" value={f.email} onChange={set("email")} autoComplete="email" /></div>
+      <div className="login-field"><label className="login-lbl">Password</label>
+        <PasswordField value={f.password} placeholder={PW_RULE} onChange={set("password")} /></div>
+      <div className="login-field"><label className="login-lbl">Confirm password</label>
+        <PasswordField value={f.confirm} placeholder="Repeat password" onChange={set("confirm")} onKeyDown={(e) => e.key === "Enter" && submit()} /></div>
+      <div className="login-field"><label className="login-lbl">Device code (optional)</label>
+        <input className="login-in" placeholder="RV-XXXX-XXXX-XXXX — links your Raspberry Pi" value={f.deviceCode} onChange={set("deviceCode")} autoComplete="off" /></div>
+      <button className="login-btn" onClick={submit} disabled={busy}>{busy ? <><div className="spin" />Creating account…</> : "Create Account"}</button>
+      <div className="auth-alt">Already registered? <button className="auth-link" onClick={onLogin}>Sign in</button></div>
+    </AuthFrame>
+  );
+}
+
+// ── Verify email (6-digit code) ───────────────────────────────────────────────
+function useCooldown(seconds) {
+  const [left, setLeft] = useState(seconds);
+  useEffect(() => { if (left <= 0) return; const t = setTimeout(() => setLeft((v) => v - 1), 1000); return () => clearTimeout(t); }, [left]);
+  return [left, () => setLeft(seconds)];
+}
+function VerifyEmailPage({ email, sendFailed, onVerified, onLogin, theme, onToggleTheme }) {
+  const [code, setCode] = useState("");
+  const [err, setErr] = useState(sendFailed ? "We could not send the email. Select Resend code." : "");
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [left, restart] = useCooldown(sendFailed ? 0 : 60);
+
+  async function verify() {
+    setErr(""); setMsg("");
+    if (!/^\d{6}$/.test(code.trim())) { setErr("Enter the 6-digit code from the email."); return; }
+    setBusy(true);
+    try {
+      const { token, user } = await api.verifyEmail(email, code.trim());
+      onVerified(token, user);
+    } catch (e) { setErr(e.message || "Verification failed."); }
+    finally { setBusy(false); }
+  }
+  async function resend() {
+    setErr(""); setMsg("");
+    try { await api.resendVerification(email); setMsg("A new code was sent. Older codes no longer work."); restart(); }
+    catch (e) { setErr(e.message); }
+  }
+
+  return (
+    <AuthFrame theme={theme} onToggleTheme={onToggleTheme} subtitle="// VERIFY YOUR EMAIL ADDRESS">
+      <div className="auth-info">We sent a 6-digit code to <b>{email}</b>. It expires in 15 minutes and works only once. Check your spam folder if it isn't in your inbox.</div>
+      {msg && <div className="login-ok">{msg}</div>}
+      {err && <div className="login-err">{err}</div>}
+      <div className="login-field"><label className="login-lbl">Verification code</label>
+        <input className="login-in code-in" inputMode="numeric" maxLength={6} placeholder="000000" value={code}
+          onChange={(e) => { setCode(e.target.value.replace(/\D/g, "")); setErr(""); }} onKeyDown={(e) => e.key === "Enter" && verify()} /></div>
+      <button className="login-btn" onClick={verify} disabled={busy}>{busy ? <><div className="spin" />Verifying…</> : "Verify Email"}</button>
+      <div className="auth-alt">Didn't get it? <button className="auth-link" onClick={resend} disabled={left > 0}>{left > 0 ? `Resend code in ${left}s` : "Resend code"}</button></div>
+      <button className="login-back" onClick={onLogin}>← Back to sign in</button>
+    </AuthFrame>
+  );
+}
+
+// ── Forgot / reset password ───────────────────────────────────────────────────
+function ForgotPasswordPage({ onDone, onLogin, theme, onToggleTheme }) {
+  const [step, setStep] = useState(1);
+  const [email, setEmail] = useState("");
+  const [code, setCode] = useState("");
+  const [pw, setPw] = useState("");
+  const [pw2, setPw2] = useState("");
+  const [err, setErr] = useState("");
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [left, restart] = useCooldown(0);
+
+  async function sendCode() {
+    setErr(""); setMsg("");
+    const e = email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e)) { setErr("Enter the email address of your account."); return; }
+    setBusy(true);
+    try { const r = await api.forgotPassword(e); setMsg(r.message); setStep(2); restart(); }
+    catch (x) { setErr(x.message); }
+    finally { setBusy(false); }
+  }
+  async function reset() {
+    setErr(""); setMsg("");
+    if (!/^\d{6}$/.test(code.trim())) { setErr("Enter the 6-digit code from the email."); return; }
+    const p = pwProblem(pw); if (p) { setErr(p); return; }
+    if (pw !== pw2) { setErr("Passwords don't match."); return; }
+    setBusy(true);
+    try { await api.resetPassword(email.trim().toLowerCase(), code.trim(), pw); onDone(); }
+    catch (x) { setErr(x.message); }
+    finally { setBusy(false); }
+  }
+
+  return (
+    <AuthFrame theme={theme} onToggleTheme={onToggleTheme} subtitle="// FORGOT PASSWORD · RESET BY EMAIL">
+      {msg && <div className="login-ok">{msg}</div>}
+      {err && <div className="login-err">{err}</div>}
+      {step === 1 ? (
+        <>
+          <div className="auth-info">Enter the email address of your account. We will email you a 6-digit reset code.</div>
+          <div className="login-field"><label className="login-lbl">Email address</label>
+            <input className="login-in" type="email" placeholder="you@example.com" value={email} onChange={(e) => { setEmail(e.target.value); setErr(""); }} onKeyDown={(e) => e.key === "Enter" && sendCode()} /></div>
+          <button className="login-btn" onClick={sendCode} disabled={busy}>{busy ? <><div className="spin" />Sending…</> : "Send Reset Code"}</button>
+        </>
+      ) : (
+        <>
+          <div className="login-field"><label className="login-lbl">Reset code</label>
+            <input className="login-in code-in" inputMode="numeric" maxLength={6} placeholder="000000" value={code} onChange={(e) => { setCode(e.target.value.replace(/\D/g, "")); setErr(""); }} /></div>
+          <div className="login-field"><label className="login-lbl">New password</label>
+            <PasswordField value={pw} placeholder={PW_RULE} onChange={(e) => { setPw(e.target.value); setErr(""); }} /></div>
+          <div className="login-field"><label className="login-lbl">Confirm new password</label>
+            <PasswordField value={pw2} placeholder="Repeat new password" onChange={(e) => { setPw2(e.target.value); setErr(""); }} onKeyDown={(e) => e.key === "Enter" && reset()} /></div>
+          <button className="login-btn" onClick={reset} disabled={busy}>{busy ? <><div className="spin" />Saving…</> : "Reset Password"}</button>
+          <div className="auth-alt">No email? <button className="auth-link" onClick={sendCode} disabled={left > 0 || busy}>{left > 0 ? `Resend code in ${left}s` : "Resend code"}</button></div>
+        </>
+      )}
+      <button className="login-back" onClick={onLogin}>← Back to sign in</button>
+    </AuthFrame>
+  );
+}
+
+// ── Forced password change (administrator-created accounts, first sign-in) ──
+function ForcePasswordChangePage({ username, onChanged, onSignOut, theme, onToggleTheme }) {
+  const [cur, setCur] = useState("");
+  const [pw, setPw] = useState("");
+  const [pw2, setPw2] = useState("");
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function submit() {
+    setErr("");
+    if (!cur) { setErr("Enter the temporary password from your email."); return; }
+    const p = pwProblem(pw); if (p) { setErr(p); return; }
+    if (pw !== pw2) { setErr("Passwords don't match."); return; }
+    setBusy(true);
+    try { const r = await api.changePassword(cur, pw); onChanged(r.token, r.user); }
+    catch (e) { setErr(e.message); }
+    finally { setBusy(false); }
+  }
+  return (
+    <AuthFrame theme={theme} onToggleTheme={onToggleTheme} subtitle="// FIRST SIGN-IN · PASSWORD CHANGE REQUIRED">
+      <div className="auth-info">Welcome, <b>{username}</b>. Your account was created by an administrator with a temporary password. Create your own password to continue; the temporary password will stop working.</div>
+      {err && <div className="login-err">{err}</div>}
+      <div className="login-field"><label className="login-lbl">Temporary password</label>
+        <PasswordField value={cur} placeholder="From your email" onChange={(e) => { setCur(e.target.value); setErr(""); }} /></div>
+      <div className="login-field"><label className="login-lbl">New password</label>
+        <PasswordField value={pw} placeholder={PW_RULE} onChange={(e) => { setPw(e.target.value); setErr(""); }} /></div>
+      <div className="login-field"><label className="login-lbl">Confirm new password</label>
+        <PasswordField value={pw2} placeholder="Repeat new password" onChange={(e) => { setPw2(e.target.value); setErr(""); }} onKeyDown={(e) => e.key === "Enter" && submit()} /></div>
+      <button className="login-btn" onClick={submit} disabled={busy}>{busy ? <><div className="spin" />Saving…</> : "Set My Password"}</button>
+      <button className="login-back" onClick={onSignOut}>← Sign out</button>
+    </AuthFrame>
   );
 }
 
@@ -1503,7 +1748,7 @@ function ActivityPage({ logs, photos, deviceLabel, openUrl, onOpened }) {
 }
 
 // ── Accounts Page (admin) ───────────────────────────────────────────────────
-function AccountsPage({ accounts, loading, currentUser, onCreate, onSetRole, onToggleActive, onDelete }) {
+function AccountsPage({ accounts, loading, currentUser, onCreate, onSetRole, onToggleActive, onDelete, onSendTemp, onSetEmail }) {
   const [delTarget, setDelTarget] = useState(null);
   const [delStep, setDelStep] = useState(0);
   const [delPass, setDelPass] = useState("");
@@ -1521,24 +1766,36 @@ function AccountsPage({ accounts, loading, currentUser, onCreate, onSetRole, onT
   }
 
   const [newUser, setNewUser] = useState("");
-  const [newPass, setNewPass] = useState("");
+  const [newEmail, setNewEmail] = useState("");
   const [newRole, setNewRole] = useState("user");
   const [newCode, setNewCode] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState(null); // { username, email, emailSent, tempPassword }
+  const [emailEdit, setEmailEdit] = useState(null); // { username, value, err }
 
   async function addAccount() {
     const u = newUser.trim().toLowerCase();
-    if (!u || !newPass) { setErr("Username and password are required."); return; }
+    const e = newEmail.trim().toLowerCase();
+    if (!u || !e) { setErr("Username and email are required."); return; }
     setBusy(true);
     try {
-      await onCreate(u, newPass, newRole, newCode);
-      setNewUser(""); setNewPass(""); setNewRole("user"); setNewCode(""); setErr("");
-    } catch (e) {
-      setErr(e.message || "Could not create account.");
+      const r = await onCreate(u, e, newRole, newCode);
+      setResult(r);
+      setNewUser(""); setNewEmail(""); setNewRole("user"); setNewCode(""); setErr("");
+    } catch (x) {
+      setErr(x.message || "Could not create account.");
     } finally {
       setBusy(false);
     }
+  }
+  async function sendTemp(acc) {
+    try { const r = await onSendTemp(acc.username); setResult({ username: acc.username, email: acc.email, ...r, resent: true }); }
+    catch (x) { setResult({ username: acc.username, error: x.message }); }
+  }
+  async function saveEmail() {
+    try { await onSetEmail(emailEdit.username, emailEdit.value.trim().toLowerCase()); setEmailEdit(null); }
+    catch (x) { setEmailEdit({ ...emailEdit, err: x.message }); }
   }
 
   return (
@@ -1549,9 +1806,7 @@ function AccountsPage({ accounts, loading, currentUser, onCreate, onSetRole, onT
 
       <div className="acct-add-form">
         <div className="af-field"><span className="af-lbl">USERNAME</span><input className="af-in" value={newUser} onChange={(e) => { setNewUser(e.target.value); setErr(""); }} placeholder="new username" /></div>
-        <div className="af-field"><span className="af-lbl">PASSWORD</span>
-          <PasswordField className="af-in" value={newPass} placeholder="temporary password" onChange={(e) => { setNewPass(e.target.value); setErr(""); }} />
-        </div>
+        <div className="af-field"><span className="af-lbl">EMAIL</span><input className="af-in" type="email" value={newEmail} onChange={(e) => { setNewEmail(e.target.value); setErr(""); }} placeholder="temporary password is sent here" /></div>
         <div className="af-field"><span className="af-lbl">ROLE</span>
           <select className="af-sel" value={newRole} onChange={(e) => setNewRole(e.target.value)}>
             <option value="user">User (view only)</option>
@@ -1564,6 +1819,18 @@ function AccountsPage({ accounts, loading, currentUser, onCreate, onSetRole, onT
         <button className="af-btn" onClick={addAccount} disabled={busy}>{busy ? "Creating…" : "+ Create Account"}</button>
         {err && <span style={{ color: "var(--red)", fontSize: "13px", fontFamily: "var(--font-mono)" }}>{err}</span>}
       </div>
+      <div className="acct-note">A secure temporary password is generated automatically and emailed to the user. They must change it at first sign-in; it expires after 72 hours.</div>
+
+      {result && (
+        <div className={`acct-result ${result.error || result.emailSent === false ? "warn" : ""}`}>
+          {result.error
+            ? <>Could not issue a temporary password to <b>{result.username}</b>: {result.error}</>
+            : result.emailSent
+              ? <>✓ {result.resent ? "New temporary password" : <>Account <b>{result.username}</b> created. Temporary password</>} emailed to <b>{result.email}</b>.</>
+              : <>⚠ The email could not be sent. Give <b>{result.username}</b> this temporary password securely: <code className="temp-pw">{result.tempPassword}</code> (shown once).</>}
+          <button className="acct-result-x" onClick={() => setResult(null)} aria-label="Dismiss">✕</button>
+        </div>
+      )}
 
       {loading && <div style={{ color: "var(--dim)", fontSize: 13, fontFamily: "var(--font-mono)" }}>Loading accounts…</div>}
 
@@ -1575,7 +1842,13 @@ function AccountsPage({ accounts, loading, currentUser, onCreate, onSetRole, onT
               <div className="acct-name">{acc.username} {acc.username === currentUser && <span style={{ fontSize: 11, color: "var(--dim)", fontWeight: 400 }}>(you)</span>}
                 <span className={`status-pill ${acc.active ? "active" : "inactive"}`}>{acc.active ? "ACTIVE" : "DEACTIVATED"}</span>
               </div>
-              <div className="acct-meta">Created {new Date(acc.createdAt).toLocaleDateString()}</div>
+              <div className="acct-meta">
+                {acc.email || <span style={{ color: "var(--orange)" }}>no email</span>}
+                {acc.email && !acc.emailVerified && <span className="mini-pill warn">UNVERIFIED</span>}
+                {acc.mustChangePassword && <span className="mini-pill warn">TEMP PASSWORD</span>}
+                <button className="acct-mini-btn" onClick={() => setEmailEdit({ username: acc.username, value: acc.email || "", err: "" })}>Edit email</button>
+              </div>
+              <div className="acct-meta">Created {new Date(acc.createdAt).toLocaleDateString()}{acc.lastLoginAt ? ` · last sign-in ${new Date(acc.lastLoginAt).toLocaleString()}` : " · never signed in"}</div>
             </div>
             <div className="acct-stats">
               <span>Triggers fired: <b>{acc.triggersFired}</b></span>
@@ -1589,11 +1862,27 @@ function AccountsPage({ accounts, loading, currentUser, onCreate, onSetRole, onT
               {acc.active
                 ? <button className="deact-btn" onClick={() => onToggleActive(acc.username, false)} disabled={acc.username === currentUser}>Deactivate</button>
                                 : <button className="react-btn" onClick={() => onToggleActive(acc.username, true)}>Reactivate</button>}
+              <button className="react-btn" onClick={() => sendTemp(acc)} disabled={acc.username === currentUser || !acc.email} title="Email a new temporary password">Send temp password</button>
               <button className="del-btn" onClick={() => openDelete(acc.username)} disabled={acc.username === currentUser}>Delete</button>
             </div>
           </div>
         ))}
       </div>
+
+      {emailEdit && (
+        <div className="modal-back" onClick={() => setEmailEdit(null)}>
+          <div className="modal-box" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-title" style={{ color: "var(--text)" }}>Email for {emailEdit.username}</div>
+            <input className="login-in" type="email" value={emailEdit.value} placeholder="name@example.com"
+              onChange={(e) => setEmailEdit({ ...emailEdit, value: e.target.value, err: "" })} onKeyDown={(e) => e.key === "Enter" && saveEmail()} />
+            {emailEdit.err && <div className="modal-err">{emailEdit.err}</div>}
+            <div className="modal-actions">
+              <button className="deact-btn" onClick={() => setEmailEdit(null)}>Cancel</button>
+              <button className="react-btn" onClick={saveEmail}>Save</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {delTarget && (
         <div className="modal-back" onClick={closeDelete}>
@@ -1856,12 +2145,13 @@ function ChangePasswordForm() {
   async function submit() {
     setMsg(null);
     if (!current || !next || !confirm) { setMsg({ ok: false, text: "Fill in all three fields." }); return; }
-    if (next.length < 6) { setMsg({ ok: false, text: "New password must be at least 6 characters." }); return; }
+    const p = pwProblem(next); if (p) { setMsg({ ok: false, text: p }); return; }
     if (next !== confirm) { setMsg({ ok: false, text: "New password and confirmation don't match." }); return; }
     setBusy(true);
     try {
-      await api.changePassword(current, next);
-      setMsg({ ok: true, text: "Password updated." });
+      const r = await api.changePassword(current, next);
+      if (r && r.token) storeSession(r.token, r.user); // other sessions are signed out; keep this one
+      setMsg({ ok: true, text: "Password updated. Other signed-in devices were signed out." });
       setCurrent(""); setNext(""); setConfirm("");
     } catch (e) {
       setMsg({ ok: false, text: e.message || "Could not update password." });
@@ -1879,7 +2169,7 @@ function ChangePasswordForm() {
       </div>
       <div className="login-field">
         <label className="login-lbl">New Password</label>
-        <PasswordField value={next} placeholder="At least 6 characters" onChange={(e) => setNext(e.target.value)} />
+        <PasswordField value={next} placeholder={PW_RULE} onChange={(e) => setNext(e.target.value)} />
       </div>
       <div className="login-field">
         <label className="login-lbl">Confirm New Password</label>
@@ -1892,9 +2182,15 @@ function ChangePasswordForm() {
 }
 
 // ── Settings Page — Detection, Trigger Config, Account (one scrolling page) ──
-function Settings({ enabled, setEnabled, detecting, setDetecting, isAdmin }) {
+function Settings({ enabled, setEnabled, detecting, setDetecting, isAdmin, currentUser, email }) {
   return (
     <div className="sg-col">
+      <div className="scard">
+        <div className="sc-title">Account Information</div>
+        <div className="srow"><div><div className="sn">Username</div><div className="sd">{currentUser}</div></div></div>
+        <div className="srow"><div><div className="sn">Email</div><div className="sd">{email || "No email on file — ask the administrator to add one so you can reset your password"}</div></div></div>
+        <div className="srow"><div><div className="sn">Role</div><div className="sd">{isAdmin ? "Administrator" : "User"}</div></div></div>
+      </div>
       {!isAdmin && (
       <div className="scard">
         <div className="sc-title">Detection Settings</div>
@@ -1927,49 +2223,47 @@ function AdminPanel({ accountsProps }) {
   );
 }
 
-// ── Notification list (user nav bar) ─────────────────────────────────────────
-function NotificationBell({ logs, deviceLabel, onOpen }) {
+// ── Notification center (both roles) — stored server-side, pushed live ─────
+const NOTIF_ICON = { detection: "⚠", device: "📡", trigger: "✔", alert: "⛔", account: "👤", security: "🔒", report: "📊", summary: "📅", reminder: "⏰" };
+function NotificationCenter({ items, unread, onToggleRead, onReadAll, onOpen }) {
   const [open, setOpen] = useState(false);
+  const [filter, setFilter] = useState("all");
   const wrapRef = useRef(null);
-  const alerts = logs.filter((l) => l.isRat).sort((a, b) => new Date(b.ts) - new Date(a.ts)).slice(0, 15);
-  const newest = alerts.length ? new Date(alerts[0].ts).getTime() : 0;
-  const [seen, setSeen] = useState(() => {
-    try { return Number(localStorage.getItem("ratavert_notif_seen")) || 0; } catch { return 0; }
-  });
-  const unread = alerts.filter((l) => new Date(l.ts).getTime() > seen).length;
-
   useEffect(() => {
     function onDoc(e) { if (wrapRef.current && !wrapRef.current.contains(e.target)) setOpen(false); }
     document.addEventListener("mousedown", onDoc);
     return () => document.removeEventListener("mousedown", onDoc);
   }, []);
-
-  function toggle() {
-    const next = !open;
-    setOpen(next);
-    if (next && newest) {
-      setSeen(newest);
-      try { localStorage.setItem("ratavert_notif_seen", String(newest)); } catch { /* ignore */ }
-    }
-  }
-
+  const shown = filter === "unread" ? items.filter((n) => !n.isRead) : items;
   return (
     <div className="notif-wrap" ref={wrapRef}>
-      <button className="nb nb-user notif-btn" onClick={toggle}>
-        <span className="notif-ico">🔔</span><span className="notif-lbl">Notifications</span>{unread > 0 && <span className="notif-dot">{unread}</span>}
+      <button className="nb nb-user notif-btn" onClick={() => setOpen((o) => !o)} aria-label={`Notifications, ${unread} unread`}>
+        <span className="notif-ico">🔔</span><span className="notif-lbl">Notifications</span>{unread > 0 && <span className="notif-dot">{unread > 99 ? "99+" : unread}</span>}
       </button>
       {open && (
         <div className="notif-panel">
-          <div className="notif-hdr">Detection alerts</div>
+          <div className="notif-hdr">
+            <span>Notifications</span>
+            <span className="notif-tabs">
+              <button className={filter === "all" ? "on" : ""} onClick={() => setFilter("all")}>All</button>
+              <button className={filter === "unread" ? "on" : ""} onClick={() => setFilter("unread")}>Unread ({unread})</button>
+            </span>
+          </div>
+          {unread > 0 && <button className="notif-readall" onClick={onReadAll}>✓ Mark all as read</button>}
           {typeof Notification !== "undefined" && Notification.permission === "default" && (
-            <button className="pm-btn" style={{ margin: "8px 12px" }} onClick={() => Notification.requestPermission().then(() => setOpen(false))}>Enable desktop alerts</button>
+            <button className="pm-btn" style={{ margin: "8px 12px" }} onClick={() => Notification.requestPermission()}>Enable desktop alerts</button>
           )}
-          {alerts.length === 0 && <div className="notif-empty">No detection alerts yet.</div>}
-          {alerts.map((l) => (
-            <div className="notif-item" key={l.id} role="button" tabIndex={0} onClick={() => { setOpen(false); onOpen && onOpen(l.photoId || null); }} onKeyDown={(e) => { if (e.key === "Enter") { setOpen(false); onOpen && onOpen(l.photoId || null); } }}>
-              <div className="notif-title">⚠ Rat detected</div>
-              <div className="notif-meta">{l.dateStr} · {l.tsStr}</div>
-              <div className="notif-meta">{deviceLabel} · confidence {l.confidence != null ? Math.round(l.confidence * 100) + "%" : "—"}</div>
+          {shown.length === 0 && <div className="notif-empty">{filter === "unread" ? "No unread notifications." : "No notifications yet."}</div>}
+          {shown.map((n) => (
+            <div className={`notif-item ${n.isRead ? "read" : "unread"} nt-${n.type}`} key={n.id}>
+              <div className="notif-main" role="button" tabIndex={0}
+                onClick={() => { setOpen(false); onOpen(n); }}
+                onKeyDown={(e) => { if (e.key === "Enter") { setOpen(false); onOpen(n); } }}>
+                <div className="notif-title">{!n.isRead && <span className="unread-dot" />}{NOTIF_ICON[n.type] || "•"} {n.title}</div>
+                {n.message && <div className="notif-msg">{n.message}</div>}
+                <div className="notif-meta">{fmtDT(n.createdAt)}</div>
+              </div>
+              <button className="notif-toggle" onClick={() => onToggleRead(n)} title={n.isRead ? "Mark as unread" : "Mark as read"}>{n.isRead ? "Mark unread" : "Mark read"}</button>
             </div>
           ))}
         </div>
@@ -1978,12 +2272,110 @@ function NotificationBell({ logs, deviceLabel, onOpen }) {
   );
 }
 
+// ── Activity Logs / Audit Trail (admin) ─────────────────────────────────────
+function ActivityLogsPage({ liveTick }) {
+  const empty = { q: "", module: "", role: "", status: "", from: "", to: "" };
+  const [filters, setFilters] = useState(empty);
+  const [applied, setApplied] = useState(empty);
+  const [page, setPage] = useState(1);
+  const [data, setData] = useState({ items: [], total: 0, pageSize: 25, modules: [] });
+  const [loading, setLoading] = useState(false);
+  const [err, setErr] = useState("");
+
+  const load = useCallback(async () => {
+    setLoading(true); setErr("");
+    try {
+      const params = { ...applied, page, pageSize: 25 };
+      if (applied.from) params.from = new Date(`${applied.from}T00:00:00+08:00`).toISOString();
+      if (applied.to) params.to = new Date(`${applied.to}T23:59:59+08:00`).toISOString();
+      setData(await api.getActivityLogs(params));
+    } catch (e) { setErr(e.message); }
+    finally { setLoading(false); }
+  }, [applied, page]);
+  useEffect(() => { load(); }, [load]);
+  // New entries arrive over the WebSocket; refresh the first page automatically.
+  useEffect(() => { if (liveTick && page === 1) load(); }, [liveTick]); // eslint-disable-line
+
+  const pages = Math.max(1, Math.ceil(data.total / data.pageSize));
+  const set = (k) => (e) => setFilters({ ...filters, [k]: e.target.value });
+  function apply() { setPage(1); setApplied(filters); }
+  function clear() { setFilters(empty); setPage(1); setApplied(empty); }
+  function exportCsv() {
+    const head = ["Date/Time", "User", "Role", "Action", "Module", "Description", "Status", "IP"];
+    const rows = data.items.map((r) => [fmtDT(r.createdAt), r.username, r.role, r.action, r.module, r.description, r.status, r.ipAddress || ""]);
+    const csv = [head, ...rows].map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    a.download = `ratavert-activity-logs-page${page}.csv`;
+    a.click();
+  }
+
+  return (
+    <>
+      <div className="admin-panel-bar">
+        <div className="admin-panel-lbl"><span className="pdot" style={{ background: "var(--accent)" }} />Activity Logs <span className="admin-panel-sub">· Audit trail (read-only)</span></div>
+      </div>
+      <div className="log-filters">
+        <input className="af-in lf-q" placeholder="Search user, action, module or description" value={filters.q} onChange={set("q")} onKeyDown={(e) => e.key === "Enter" && apply()} />
+        <select className="af-sel" value={filters.module} onChange={set("module")}>
+          <option value="">All modules</option>
+          {data.modules.map((m) => <option key={m} value={m}>{m}</option>)}
+        </select>
+        <select className="af-sel" value={filters.role} onChange={set("role")}>
+          <option value="">All roles</option>
+          {["admin", "user", "device", "system", "guest"].map((r) => <option key={r} value={r}>{r}</option>)}
+        </select>
+        <select className="af-sel" value={filters.status} onChange={set("status")}>
+          <option value="">All statuses</option>
+          {["success", "failed", "warning", "pending"].map((r) => <option key={r} value={r}>{r}</option>)}
+        </select>
+        <label className="lf-date">From <input className="af-in" type="date" value={filters.from} onChange={set("from")} /></label>
+        <label className="lf-date">To <input className="af-in" type="date" value={filters.to} onChange={set("to")} /></label>
+        <button className="af-btn" onClick={apply}>Apply</button>
+        <button className="deact-btn" onClick={clear}>Clear</button>
+        <button className="react-btn" onClick={exportCsv} disabled={!data.items.length}>Export CSV</button>
+      </div>
+      {err && <div className="login-err">{err}</div>}
+      <div className="scard" style={{ overflowX: "auto", padding: 0 }}>
+        <table className="ltable audit-table">
+          <thead><tr><th>Date &amp; Time</th><th>User</th><th>Role</th><th>Action</th><th>Module</th><th>Description</th><th>Status</th></tr></thead>
+          <tbody>
+            {data.items.map((r) => (
+              <tr key={r.id}>
+                <td className="mono">{fmtDT(r.createdAt)}</td>
+                <td><b>{r.username}</b></td>
+                <td><span className={`role-chip rc-${r.role}`}>{r.role}</span></td>
+                <td>{r.action}</td>
+                <td>{r.module}</td>
+                <td className="desc">{r.description}</td>
+                <td><span className={`st-chip st-${r.status}`}>{r.status}</span></td>
+              </tr>
+            ))}
+            {!loading && data.items.length === 0 && <tr><td colSpan={7} style={{ textAlign: "center", color: "var(--dim)", padding: 24 }}>No activity matches these filters.</td></tr>}
+          </tbody>
+        </table>
+      </div>
+      <div className="log-pager">
+        <span>{loading ? "Loading…" : `${data.total} record${data.total === 1 ? "" : "s"} · page ${page} of ${pages}`}</span>
+        <button className="deact-btn" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>← Prev</button>
+        <button className="deact-btn" disabled={page >= pages} onClick={() => setPage((p) => p + 1)}>Next →</button>
+      </div>
+    </>
+  );
+}
+
 // ── App Root ──────────────────────────────────────────────────────────────────
 export default function App() {
   const [theme, setTheme] = useState("dark");
-  const [screen, setScreen] = useState(getToken() && getStoredUser() ? "dashboard" : "landing");
+  const [screen, setScreen] = useState(getToken() && getStoredUser() ? (getStoredUser().mustChangePassword ? "force" : "dashboard") : "landing");
   const [currentUser, setUser] = useState(getStoredUser()?.username || null);
   const [role, setRole] = useState(getStoredUser()?.role || null);
+  const [email, setEmail] = useState(getStoredUser()?.email || null);
+  const [verifyFor, setVerifyFor] = useState({ email: "", sendFailed: false });
+  const [loginNotice, setLoginNotice] = useState("");
+  const [notifItems, setNotifItems] = useState([]);
+  const [unread, setUnread] = useState(0);
+  const [logTick, setLogTick] = useState(0);
 
   const [page, setPage] = useState(getStoredUser()?.role === "admin" ? "admin" : "dashboard");
   const [logs, setLogs] = useState([]);
@@ -2039,28 +2431,41 @@ export default function App() {
       setChart(chartRes);
     } catch (e) {
       if (e.status === 401) signOut();
+      if (e.code === "MUST_CHANGE_PASSWORD") setScreen("force");
     }
+  }, []);
+
+  const loadNotifications = useCallback(async () => {
+    try { const r = await api.getNotifications(40); setNotifItems(r.items); setUnread(r.unread); }
+    catch { /* shown again on the next poll */ }
   }, []);
 
   useEffect(() => {
     if (screen !== "dashboard") return;
     refreshCore();
-    const poll = setInterval(refreshCore, 30000);
+    loadNotifications();
+    const poll = setInterval(() => { refreshCore(); loadNotifications(); }, 30000);
     const chartPoll = setInterval(() => api.getHourlyAnalytics().then(setChart).catch(() => {}), 5 * 60000);
 
     const closeWs = connectEvents((evt) => {
-      if (evt.type === "detection") {
+      if (evt.type === "notification") {
+        const n = evt.payload;
+        setNotifItems((prev) => [n, ...prev.filter((x) => x.id !== n.id)].slice(0, 60));
+        setUnread((u) => u + 1);
+        try {
+          if (typeof Notification !== "undefined" && Notification.permission === "granted" && document.visibilityState !== "visible") {
+            new Notification(n.title, { body: n.message, tag: `n-${n.id}`, icon: "/logo.png" });
+          }
+        } catch { /* desktop alerts are optional */ }
+      } else if (evt.type === "notifications_unread") {
+        setUnread(evt.payload.unread);
+        if (evt.payload.unread === 0) setNotifItems((prev) => prev.map((x) => ({ ...x, isRead: true })));
+      } else if (evt.type === "activity_log") {
+        setLogTick((t) => t + 1);
+      } else if (evt.type === "detection") {
         setLogs((prev) => [evt.payload, ...prev].slice(0, 300));
         setPhotos((prev) => [{ id: evt.payload.id.replace("det-", ""), ts: evt.payload.ts, tsStr: evt.payload.tsStr, dateStr: evt.payload.dateStr, confidence: evt.payload.confidence, url: evt.payload.photoId, escalated: evt.payload.isLast }, ...prev].slice(0, 100));
         setRatCount((c) => c + 1);
-        try {
-          if (typeof Notification !== "undefined" && Notification.permission === "granted" && !evt.payload.type) {
-            new Notification("⚠ Rat detected", {
-              body: `${rpiNameRef.current || "RatAvert Pi"} · confidence ${evt.payload.confidence != null ? Math.round(evt.payload.confidence * 100) + "%" : "—"} · ${evt.payload.dateStr} ${evt.payload.tsStr}`,
-              tag: evt.payload.id,
-            });
-          }
-        } catch { /* notifications are optional */ }
         setRatAlert(true); setSeqStep(0); setLastNow(false);
         clearTimeout(ratAlertTimer.current);
         ratAlertTimer.current = setTimeout(() => setRatAlert(false), 60000);
@@ -2112,8 +2517,39 @@ export default function App() {
   };
 
   function signOut() {
+    if (getToken()) api.logout().catch(() => {});
     clearSession();
-    setScreen("landing"); setUser(null); setRole(null); setPage("dashboard");
+    setScreen("landing"); setUser(null); setRole(null); setEmail(null); setPage("dashboard");
+    setNotifItems([]); setUnread(0); setRatAlert(false); setLogs([]); setPhotos([]); setRatCount(0);
+  }
+  function onSignedIn(token, user) {
+    storeSession(token, user);
+    setUser(user.username); setRole(user.role); setEmail(user.email || null);
+    setPage(user.role === "admin" ? "admin" : "dashboard");
+    setLoginNotice("");
+    setScreen(user.mustChangePassword ? "force" : "dashboard");
+  }
+  async function toggleNotifRead(n) {
+    try {
+      const r = await api.markNotification(n.id, !n.isRead);
+      setNotifItems((prev) => prev.map((x) => (x.id === n.id ? r.item : x)));
+      setUnread(r.unread);
+    } catch (e) { flashToast(e.message); }
+  }
+  async function readAllNotifs() {
+    try { await api.markAllNotificationsRead(); setNotifItems((prev) => prev.map((x) => ({ ...x, isRead: true }))); setUnread(0); }
+    catch (e) { flashToast(e.message); }
+  }
+  function openNotification(n) {
+    if (!n.isRead) toggleNotifRead(n);
+    const link = n.link || "";
+    if (link.startsWith("photo:")) {
+      if (isAdmin) { setPage("activity"); return; }
+      setNotifView(link.slice(6)); setPage("activity"); return;
+    }
+    const allowed = isAdmin ? ["admin", "activity", "settings", "logs"] : ["dashboard", "triggers", "activity", "analytics", "settings"];
+    if (allowed.includes(link)) setPage(link);
+    else if (link === "dashboard" && isAdmin) setPage("activity");
   }
 
   async function onFire(type) {
@@ -2154,8 +2590,18 @@ export default function App() {
     setRpiIp(""); setRpiOwner(null); setRpi(false);
   }
 
-  async function onCreateAccount(username, password, role, deviceCode) {
-    await api.createAccount(username, password, role, deviceCode);
+  async function onCreateAccount(username, newEmail, role, deviceCode) {
+    const r = await api.createAccount(username, newEmail, role, deviceCode);
+    await loadAccounts();
+    return r;
+  }
+  async function onSendTemp(username) {
+    const r = await api.sendTempPassword(username);
+    await loadAccounts();
+    return r;
+  }
+  async function onSetEmail(username, newEmail) {
+    await api.patchAccount(username, { email: newEmail });
     await loadAccounts();
   }
 
@@ -2176,6 +2622,7 @@ export default function App() {
     const MAIN_NAV = isAdmin
     ? [
         { key: "activity", label: "Device Reports" },
+        { key: "logs", label: "Activity Logs" },
         { key: "settings", label: "Settings" },
       ]
     : [
@@ -2187,14 +2634,30 @@ export default function App() {
       ];
 
   // ── Screen router ─────────────────────────────────────────────────────
-  if (screen === "landing") return <LandingPage onLogin={() => setScreen("login")} theme={theme} onToggleTheme={toggleTheme} />;
+  const themeProps = { theme, onToggleTheme: toggleTheme };
+  if (screen === "landing") return <LandingPage onLogin={() => setScreen("login")} onRegister={() => setScreen("register")} {...themeProps} />;
   if (screen === "login") return (
     <LoginPage
-      onSuccess={(token, user) => { storeSession(token, user); setUser(user.username); setRole(user.role); setPage(user.role === "admin" ? "admin" : "dashboard"); setScreen("dashboard"); }}
+      onSuccess={onSignedIn}
       onBack={() => setScreen("landing")}
-      theme={theme}
-      onToggleTheme={toggleTheme}
+      onRegister={() => setScreen("register")}
+      onForgot={() => setScreen("forgot")}
+      onNeedVerify={(em) => { setVerifyFor({ email: em, sendFailed: false }); setScreen("verify"); }}
+      notice={loginNotice}
+      {...themeProps}
     />
+  );
+  if (screen === "register") return (
+    <RegisterPage onRegistered={(em, sent) => { setVerifyFor({ email: em, sendFailed: !sent }); setScreen("verify"); }} onLogin={() => setScreen("login")} {...themeProps} />
+  );
+  if (screen === "verify") return (
+    <VerifyEmailPage email={verifyFor.email} sendFailed={verifyFor.sendFailed} onVerified={onSignedIn} onLogin={() => setScreen("login")} {...themeProps} />
+  );
+  if (screen === "forgot") return (
+    <ForgotPasswordPage onDone={() => { setLoginNotice("Password reset. Sign in with your new password."); setScreen("login"); }} onLogin={() => setScreen("login")} {...themeProps} />
+  );
+  if (screen === "force") return (
+    <ForcePasswordChangePage username={currentUser} onChanged={onSignedIn} onSignOut={signOut} {...themeProps} />
   );
 
   return (
@@ -2206,9 +2669,8 @@ export default function App() {
           <button className="theme-toggle" onClick={toggleTheme}>{theme === "dark" ? "☀" : "☾"}<span className="tt-lbl"> {theme === "dark" ? "Light" : "Dark"}</span></button>
           <span className="nav-time">{fmtT(clock)}</span>
           {!isAdmin && <span className={`nb ${rpiConnected ? "nb-rpi" : "nb-off"}`}>{rpiConnected ? "Pi Online" : "Pi Offline"}</span>}
-          {isAdmin
-            ? <span className="nb nb-admin">Admin</span>
-            : <NotificationBell logs={logs} deviceLabel={rpiName || currentUser || "RatAvert Pi"} onOpen={(url) => { setNotifView(url); setPage("activity"); }} />}
+          {isAdmin && <span className="nb nb-admin">Admin</span>}
+          <NotificationCenter items={notifItems} unread={unread} onToggleRead={toggleNotifRead} onReadAll={readAllNotifs} onOpen={openNotification} />
           <div className="nav-user">{currentUser}</div>
           <button className="nav-out" onClick={() => setConfirmOut(true)}>Sign Out</button>
         </div>
@@ -2292,13 +2754,14 @@ export default function App() {
                 detecting={detecting} setDetecting={setDetecting}
                 detInt={detInt} setDetInt={setDetInt}
                 rpiConnected={rpiConnected} rpiIp={rpiIp} rpiOwner={rpiOwner}
-                currentUser={currentUser} isAdmin={isAdmin}
+                currentUser={currentUser} isAdmin={isAdmin} email={email}
                 onConnect={onConnectDevice} onDisconnect={onDisconnectDevice}
                 fetchInstallCommand={api.getInstallCommand}
               />
             )}
+            {page === "logs" && (isAdmin ? <ActivityLogsPage liveTick={logTick} /> : <AccessDenied />)}
             {page === "admin" && (isAdmin
-              ? <AdminPanel accountsProps={{ accounts, loading: accountsLoading, currentUser, onCreate: onCreateAccount, onSetRole, onToggleActive, onDelete: onDeleteAccount }} />
+              ? <AdminPanel accountsProps={{ accounts, loading: accountsLoading, currentUser, onCreate: onCreateAccount, onSetRole, onToggleActive, onDelete: onDeleteAccount, onSendTemp, onSetEmail }} />
               : <AccessDenied />)}
           </div>
         </div>

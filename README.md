@@ -1,270 +1,217 @@
-# RatAvert — Production Build
+# RatAvert: An IoT-Powered Smart Rat Deterrence and Prevention System
 
-This is the real, backend-connected version of the RatAvert dashboard described
-in the build brief. All demo data generators (`genLogs`, `genChart`,
-`genPhotoSVG`, the random `doRatSeq` simulator, and the in-memory
-`DEFAULT_ACCOUNTS`) have been deleted. Every number, log entry, chart, and
-photo the dashboard shows now comes from the backend, which in turn only
-knows what your Raspberry Pi reports.
+RatAvert detects rats in real time with a YOLOv8n model running on a Raspberry Pi camera, then drives them away with a randomized, non-chemical deterrent (lights, ultrasonic sound, a peppermint diffuser, a horn or vibration) through an ESP32-S3 deterrent unit. Every detection is photographed, stored and shown on a web dashboard, where users monitor their device and administrators manage accounts, reports and the audit trail.
+
+BSIT Capstone Project · Davao del Norte State College (DNSC), Institute of Computing · 2026
+
+- **Live system:** https://ratavert.me
+- **Backend API (health check):** https://ratavert-backend.onrender.com/api/health
+- **Project type:** Web-based system with an IoT edge device (Raspberry Pi 4 + ESP32-S3)
+
+---
+
+## System architecture
 
 ```
-Raspberry Pi (camera + YOLOv8 + GPIO)
-        │  reports detections & status  (pi/ratavert_client_example.py)
+Raspberry Pi 4 (camera + YOLOv8n NCNN)  ──USB serial──▶  ESP32-S3 deterrent unit
+        │  heartbeats, detections, photos, command polling (HTTPS)
         ▼
-backend/  — Node/Express + SQLite + WebSocket
-        │  serves REST/WebSocket API
+backend/   Node.js + Express REST API + WebSocket (Render)
+        │  Supabase PostgreSQL (data) · Supabase Storage (photos) · Brevo/Resend (email)
         ▼
-frontend/ — React + Vite dashboard
+frontend/  React + Vite single-page web app (Vercel, ratavert.me)
 ```
 
-## What's in this folder
+## User roles
 
-- **`backend/`** — the REST + WebSocket API and SQLite database. This is the
-  single source of truth: accounts, settings, detections, trigger history,
-  and photos all live here permanently.
-- **`frontend/`** — the dashboard (Vite + React). No fabricated data anywhere;
-  everything is fetched from, or streamed by, the backend.
-- **`pi/ratavert_client_example.py`** — a reference client showing exactly how
-  your Pi should call the backend, matching the data contract below. Wire in
-  your real camera/YOLOv8/GPIO code where marked.
+| Role | What they can do |
+|---|---|
+| **User** (device owner) | Register and verify email, view the dashboard of their own Pi, test-fire and arm/disarm deterrents, view activity and detection photos, analytics, turn detection on/off, receive real-time notifications, change password |
+| **Administrator** | Create, edit, deactivate and delete accounts (temporary passwords are emailed automatically), view weekly device reports, view and search the activity logs / audit trail, receive system notifications |
+| **Device** (Raspberry Pi) | Authenticates with a device key; sends heartbeats, detections and photos; receives deterrent commands |
 
-## 1. Run the backend
+## Features and modules
+
+### Required system features
+1. **Real-time application notifications**
+   - Stored in the `notifications` table and pushed instantly over a WebSocket (`/ws/events`), no page refresh.
+   - Unread badge updates live; each notification can be marked read or unread; "Mark all as read"; All/Unread filter.
+   - Role-relevant: users get rat detections on their device, deterrent results, device offline/online, daily summaries and security notices; admins get new registrations, verifications, account changes, device status, weekly report and expiring temporary password reminders.
+   - Scheduled background jobs (cron-style): device offline check (every 5 s), daily detection summary (20:00 Asia/Manila), weekly report snapshot (Sunday 00:00), temporary-password expiry reminders and expired-code cleanup (every 15 min).
+   - Integrated with activity logs: detections, deterrent results, device status changes, registrations and account changes are logged **and** notified.
+   - Optional desktop (browser) alerts when the tab is in the background.
+2. **Email verification – registration**
+   - Self-registration (username, email, password, optional device pairing code).
+   - A 6-digit code is emailed; the account cannot sign in until the email is verified.
+   - Codes expire after 15 minutes, are single-use, are stored only as hashes, allow 5 attempts, and a new code invalidates the old one (60 s resend cooldown).
+3. **Administrator-created accounts**
+   - The admin enters only username, email and role; a secure temporary password is generated and emailed automatically.
+   - At first sign-in the user is forced to set their own password; every other API route is blocked until they do.
+   - Temporary passwords expire after 72 hours and stop working immediately after the change (all older sessions are signed out).
+   - The admin can send a new temporary password at any time.
+4. **Forgot / reset password**
+   - Request a reset code by email; codes expire after 15 minutes and work once.
+   - Success and error messages for every case; the account is not revealed if the email does not exist.
+   - Resetting the password signs out all other sessions and sends a "password changed" confirmation email.
+5. **Branded email templates** — RatAvert logo, name and green colour scheme, clear step-by-step instructions, responsive layout (`backend/mailer.js`).
+6. **Activity logs and audit trail**
+   - Automatically records: registration, email verification, login (success and failure), logout, password change/reset, account creation/update/deletion, settings changes, deterrent tests and results, rat detections, device online/offline, report generation and scheduled jobs.
+   - Each record holds user, role, action, module, description, date and time, status and IP address.
+   - Admin-only page with keyword search, module/role/status/date filters, pagination, live refresh and CSV export.
+   - **Tamper-proof:** no API can edit or delete logs, and a database trigger rejects every `UPDATE`, `DELETE` and `TRUNCATE` on `activity_logs`.
+
+### Project-specific modules
+- **Landing page** – project overview, sign in and registration.
+- **Dashboard (user)** – detection status, rat count, photos saved, Pi status, trigger counts, 24-hour trigger frequency chart, deterrent distribution, recent activity.
+- **Triggers (user)** – arm/disarm Lights, Ultrasonic, Diffuser, Horn and Vibrate; manual test-fire with cooldown and live acknowledgement from the device.
+- **Activity (user)** – full event log and photo gallery of detections with a photo detail pop-up.
+- **Analytics (user)** – detection frequency, deterrence effectiveness and confidence distribution.
+- **Settings (all)** – account information, detection on/off, change password.
+- **Admin Panel** – account management (create with temporary password, role, activate/deactivate, edit email, delete with admin-password confirmation, device pairing code).
+- **Device Reports (admin)** – stored weekly snapshots per device, generated automatically or on demand.
+- **Activity Logs (admin)** – audit trail described above.
+- **Device pairing** – a Pi sends a secret pairing code; entering that code during registration or account creation links the Pi to the account.
+- **Raspberry Pi client** – YOLOv8n NCNN inference, photo upload, heartbeats, command polling (`pi/`).
+
+## Technologies
+
+| Layer | Technology |
+|---|---|
+| Frontend | React 18, Vite 5, plain CSS (dark/light themes, responsive) |
+| Backend | Node.js 20+, Express 4, `ws` WebSocket server, JSON Web Tokens, bcryptjs, multer |
+| Database | Supabase PostgreSQL 17 (`pg` driver), row-level security enabled on all tables |
+| File storage | Supabase Storage (private `photos` bucket) |
+| Email | Brevo transactional email API (or Resend) over HTTPS |
+| Hosting | Vercel (frontend, custom domain ratavert.me), Render (backend) |
+| Edge device | Raspberry Pi 4 (8 GB), Pi camera, Python 3, Ultralytics YOLOv8n exported to NCNN, OpenCV |
+| Deterrent unit | ESP32-S3 (USB serial from the Pi), 40 kHz ultrasonic (555 timer), LED strobe, diffuser, horn, vibration motor |
+| Dataset | Roboflow (annotation) |
+
+## System requirements
+
+**To use the hosted system:** any current browser (Chrome, Edge, Firefox, Safari) on desktop, tablet or phone, and an internet connection.
+
+**To run it locally:**
+- Node.js 20 or newer and npm
+- A PostgreSQL database (a free Supabase project, or local PostgreSQL 14+)
+- A Supabase Storage bucket named `photos` (private) for detection photos
+- Optional: a Brevo or Resend account for real emails (without one, emails are printed in the backend console)
+
+**Edge device:** Raspberry Pi 4 with 64-bit Raspberry Pi OS (Bookworm), Pi camera, internet access; ESP32-S3 deterrent unit.
+
+## Installation and configuration
+
+### 1. Clone
+```bash
+git clone https://github.com/Denn88/ratavert2026.git
+cd ratavert2026
+```
+
+### 2. Database setup
+1. Create a Supabase project (or a local PostgreSQL database).
+2. Open **SQL Editor** and run [`backend/schema.sql`](backend/schema.sql).
+3. Nothing else is needed: at every start the backend applies [`backend/migrations/*.sql`](backend/migrations) automatically (they are idempotent). These create `email_tokens`, `notifications`, the append-only `activity_logs` table and the new account columns.
+4. In Supabase **Storage**, create a **private** bucket named `photos`.
+
+Tables: `accounts`, `device`, `settings`, `detections`, `trigger_events`, `commands`, `weekly_reports`, `notifications`, `activity_logs`, `email_tokens`, `app_meta`.
+
+### 3. Environment variables
+
+Copy the templates and fill them in. **Never commit `.env` files.**
 
 ```bash
+cp backend/.env.example backend/.env
+cp frontend/.env.example frontend/.env
+```
+
+Backend (`backend/.env`):
+
+| Variable | Required | Purpose |
+|---|---|---|
+| `JWT_SECRET`, `DEVICE_KEY` | yes | Long random secrets: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` |
+| `DATABASE_URL` | yes | Supabase Session pooler connection string (port 5432) |
+| `DATABASE_SSL` | no | `false` only for a local Postgres without TLS |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_BUCKET` | yes | Photo storage (secret key, backend only) |
+| `CORS_ORIGIN` | yes in production | Allowed frontend origins, comma-separated, no trailing slash (e.g. `https://ratavert.me,https://ratavert2026.vercel.app`) |
+| `APP_URL` | yes | Public website address used in email links and the email logo |
+| `BREVO_API_KEY` **or** `RESEND_API_KEY` | for real email | Email provider key |
+| `MAIL_FROM_EMAIL`, `MAIL_FROM_NAME` | for real email | Sender (must be a verified sender in Brevo / verified domain in Resend) |
+| `SEED_ADMIN_USERNAME`, `SEED_ADMIN_PASSWORD`, `SEED_ADMIN_EMAIL` | first run | First admin, created only when `accounts` is empty |
+| `VERIFY_CODE_MINUTES`, `RESET_CODE_MINUTES`, `TEMP_PASSWORD_HOURS` | no | Lifetimes (defaults 15, 15, 72) |
+| `APP_TIMEZONE`, `DAILY_SUMMARY_HOUR` | no | Defaults `Asia/Manila`, `20` |
+| `TRIGGER_COOLDOWN_SECONDS`, `DEVICE_OFFLINE_AFTER_SECONDS` | no | Defaults 10 and 20 |
+
+Frontend (`frontend/.env`):
+
+| Variable | Purpose |
+|---|---|
+| `VITE_API_URL` | Backend URL, e.g. `http://localhost:4000` |
+| `VITE_WS_URL` | Same URL with `ws://` / `wss://` |
+
+#### Setting up email (Brevo, free)
+1. Create a free account at brevo.com.
+2. **Senders, Domains & Dedicated IPs → Senders → Add a sender**, and verify the address you will send from.
+3. **SMTP & API → API Keys → Generate a new API key**.
+4. Set `BREVO_API_KEY`, `MAIL_FROM_EMAIL` (the verified sender) and `APP_URL` on the backend host.
+
+### 4. Run locally
+```bash
+# terminal 1 — backend on http://localhost:4000
 cd backend
-cp .env.example .env
-# edit .env: set JWT_SECRET, DEVICE_KEY (random strings), and a real
-# SEED_ADMIN_PASSWORD — generate secrets with:
-#   node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
 npm install
-npm start
-```
+npm run dev
 
-On first run it creates the `ratavert.db` SQLite file and seeds one admin
-account from `SEED_ADMIN_USERNAME` / `SEED_ADMIN_PASSWORD`. **Log in once and
-create your real accounts, then consider changing the seed password.**
-
-## 2. Run the frontend
-
-```bash
+# terminal 2 — frontend on http://localhost:5173
 cd frontend
-cp .env.example .env
-# edit .env: point VITE_API_URL / VITE_WS_URL at your backend
 npm install
-npm run dev      # local dev server
-# or: npm run build && serve the dist/ folder from any static host
+npm run dev
 ```
+Open http://localhost:5173 and sign in with the seed admin. Without an email API key, verification codes, temporary passwords and reset codes appear in the backend terminal.
 
-Sign in with the seed admin account, then go to **Admin Panel → User
-Management** to create real accounts for everyone else.
+### 5. Deploy
+- **Backend → Render:** New → Blueprint → this repo (uses `backend/render.yaml`), or a Web Service with root directory `backend`, build `npm install`, start `npm start`. Add the environment variables above.
+- **Frontend → Vercel:** import the repo with root directory `frontend`; set `VITE_API_URL` and `VITE_WS_URL` to the Render URL (`https://…` / `wss://…`); add the custom domain.
+- Add every frontend domain to `CORS_ORIGIN` on Render.
 
-## Connect your Raspberry Pi (the easy way)
+### 6. Connect the Raspberry Pi
+See [`pi/`](pi): copy the folder to the Pi and run `bash install.sh --device-key YOUR_DEVICE_KEY --backend https://ratavert-backend.onrender.com`. The installer registers a systemd service so the client starts on boot. The Pi prints a pairing code; enter it when registering (or when the admin creates the account) to link the device.
 
-Once your backend is deployed (see "Deploying for real" below) or running
-locally, this is the fastest path to a Pi that's permanently connected —
-survives reboots, restarts itself if it crashes, no manual re-running of
-scripts.
+## API overview
 
-1. Get two things ready:
-   - Your backend's public URL (e.g. `https://ratavert-backend-production.up.railway.app`,
-     or `http://<your-PC-IP>:4000` for local-network setups)
-   - Your `DEVICE_KEY` (from the backend's `.env` / Railway environment variables)
-2. Copy the whole `pi/` folder onto the Raspberry Pi (e.g. `scp -r pi pi@<pi-ip>:~/ratavert-pi-setup`,
-   or `git clone` the repo directly on the Pi).
-3. SSH into the Pi and run the installer:
-   ```bash
-   cd ratavert-pi-setup   # or wherever you copied pi/ to
-   bash install.sh --device-key YOUR_DEVICE_KEY --backend https://your-backend-url
-   ```
-   (Or just run `bash install.sh` with no arguments and it'll ask you for both.)
-4. That's it. The installer:
-   - Installs the one Python dependency it needs (`requests`)
-   - Copies the client to `~/ratavert-pi/`
-   - Registers it as a **systemd service** that starts on every boot and
-     auto-restarts if it ever crashes
-   - Starts it immediately
-
-Check it's running:
-```bash
-sudo systemctl status ratavert
-```
-Watch live logs:
-```bash
-journalctl -u ratavert -f
-```
-
-Within a few seconds, your dashboard's sidebar should flip to **🍓 RASPBERRY PI → ONLINE**.
-
-**To wire in your real detection code** later, edit `~/ratavert-pi/ratavert_client_example.py`
-on the Pi (fill in `fire_trigger()`, `capture_photo_path()`, `run_yolo_detection()`),
-then run `sudo systemctl restart ratavert` to pick up the changes — no need
-to re-run the installer.
-
-*(Prefer to run it manually in the foreground instead of as a service —
-e.g. while actively debugging? See the reference walkthrough below.)*
-
-## Connect your Raspberry Pi (manual / reference walkthrough)
-
-1. Copy `pi/ratavert_client_example.py` to the Pi.
-2. `pip3 install requests`
-3. Fill in the three stub functions at the top of the file with your real
-   code: `fire_trigger()` (GPIO), `capture_photo_path()` (camera), and
-   `run_yolo_detection()` (YOLOv8 inference).
-4. Run it with your backend URL and the device key from `backend/.env`:
-   ```bash
-   DEVICE_KEY=<paste from backend/.env>  BACKEND_URL=http://<backend-host>:4000 \
-     python3 ratavert_client_example.py
-   ```
-5. In the dashboard, sign in as an admin → **Settings → Device** → enter the
-   Pi's IP → **Connect**. Once the Pi's heartbeat arrives, the sidebar and
-   status bar flip to "ONLINE" automatically.
-
-The dashboard never talks to the Pi directly — it only talks to the backend,
-which avoids the HTTPS/mixed-content problem called out in the brief, and
-means history survives refreshes and works from multiple devices.
-
-## Data contract (implemented exactly as specified)
-
-| Pi → Backend | Purpose |
+| Area | Endpoints |
 |---|---|
-| `POST /api/pi/heartbeat` | `{online, ip, armed, last_seen}` — device status |
-| `POST /api/pi/photos` | multipart upload, returns `{photo_id, photo_url}` |
-| `POST /api/pi/detections` | `{timestamp, confidence, photo_url, actions_fired, escalated_to_last_resort}` |
-| `POST /api/pi/ack` | `{type, status, fired_at}` — trigger fire acknowledgment |
-| `GET /api/pi/commands` | Pi polls every ~2s for manual test-fires queued by the dashboard |
+| Auth | `POST /api/auth/login`, `/register`, `/verify-email`, `/resend-verification`, `/forgot-password`, `/reset-password`, `/change-password`, `/logout`, `GET /api/me` |
+| Notifications | `GET /api/notifications`, `PATCH /api/notifications/:id` (`{read}`), `POST /api/notifications/read-all` |
+| Activity logs | `GET /api/activity-logs?q=&module=&role=&status=&from=&to=&page=` (admin) |
+| Accounts | `GET/POST /api/accounts`, `PATCH/DELETE /api/accounts/:username`, `POST /api/accounts/:username/temp-password` (admin) |
+| Device data | `/api/status`, `/api/settings`, `/api/trigger`, `/api/logs`, `/api/detections`, `/api/analytics/hourly`, `/api/photos/:id` |
+| Reports | `/api/admin/weekly-reports`, `/api/admin/weekly-reports/:id`, `/api/admin/weekly-reports/generate` |
+| Pi | `/api/pi/heartbeat`, `/api/pi/photos`, `/api/pi/detections`, `/api/pi/commands`, `/api/pi/ack` (device key) |
+| Real time | `wss://…/ws/events?token=JWT` — events `notification`, `notifications_unread`, `activity_log`, `detection`, `trigger_ack`, `status`, `settings`, `accounts_changed` |
 
-All five are protected by the shared `DEVICE_KEY` (sent as the `x-device-key`
-header), separate from user login tokens.
+## Where each required feature lives
 
-| Dashboard ↔ Backend | Purpose |
+| Feature | Backend | Frontend (`frontend/src/App.jsx`) |
+|---|---|---|
+| Real-time notifications | `notify()`, `pushToUser()`, `/api/notifications*`, `startScheduledNotifications()` in `backend/server.js` | `NotificationCenter`, WebSocket handler in `App` |
+| Registration + email verification | `/api/auth/register`, `/verify-email`, `issueCode()`, `consumeCode()` | `RegisterPage`, `VerifyEmailPage` |
+| Temporary password + forced change | `POST /api/accounts`, `issueTempPassword()`, `requireUser` (`MUST_CHANGE_PASSWORD`) | `AccountsPage`, `ForcePasswordChangePage` |
+| Forgot / reset password | `/api/auth/forgot-password`, `/reset-password` | `ForgotPasswordPage` |
+| Branded email templates | `backend/mailer.js` | — |
+| Activity logs / audit trail | `logActivity()`, `/api/activity-logs`, trigger in `backend/migrations/001_final_requirements.sql` | `ActivityLogsPage` |
+
+## Development team
+
+| Name | Role |
 |---|---|
-| `POST /api/auth/login` | returns a JWT |
-| `GET/POST /api/settings` | detection interval, detecting on/off, armed toggles |
-| `GET /api/status` | Pi online/offline, armed state, owner |
-| `POST /api/trigger` | fire a trigger `{type, duration}` (rate-limited, 10s cooldown per user/type) |
-| `GET /api/logs` | merged, paginated activity log for the dashboard tables |
-| `GET /api/detections` | raw detection rows, used for the photo gallery |
-| `GET /api/analytics/hourly` | 24h trigger-frequency chart data |
-| `GET /api/photos/:id` | serves the actual captured JPEG |
-| `GET/POST/PATCH /api/accounts` | real accounts, bcrypt-hashed passwords, admin-only |
-| `POST /api/device/connect` / `disconnect` | admin-only device pairing |
-| `WS /ws/events` | pushes `detection`, `trigger_ack`, `trigger_requested`, `status`, `settings`, `accounts_changed` — the dashboard updates instantly instead of polling |
+| Vince Francis B. Quita | Project Manager |
+| Jamalee Qym Talento | Programmer / Hardware Integration |
+| Deniele Therese C. Lodovice | Data Analyst |
 
-## New: self-service password change + real webcam test capture
+Adviser: Enduardo Catoc Jr. · Davao del Norte State College, Institute of Computing, New Visayas, Panabo City
 
-- **Settings → Account** — any logged-in user can change their own password
-  (`POST /api/auth/change-password`, requires the current password, bcrypt-hashed
-  like everything else). This is separate from the admin-only account
-  management in Admin Panel → User Management.
-- **Triggers → Webcam Test Capture** — a real, working test of the full photo
-  pipeline that doesn't need the Pi at all. It asks for your browser's camera
-  permission, grabs an actual frame, uploads it to `POST /api/captures/photo`,
-  and the result shows up instantly (via the WebSocket) in the Activity log
-  and Photos gallery, tagged "📸 Test Capture" by whoever captured it. These
-  are stored in the same `detections` table as real Pi detections but tagged
-  `source='manual'`, so they never inflate rat-detection counts or analytics.
-
-## Design decisions worth knowing about
-
-- **Command delivery is Pi-polls-backend, not backend-pushes-to-Pi.** This
-  means the Pi never needs to run its own server or open a port, so it works
-  fine behind a home router/NAT with no port forwarding. The tradeoff is up
-  to ~2s of added latency on manual test-fires, which is a fine tradeoff for
-  a home deployment. If you want it near-instant, swap the polling loop in
-  `pi/ratavert_client_example.py` for a WebSocket client subscribed to
-  `/ws/events` (the backend already broadcasts `trigger_requested`).
-- **Device pairing is admin-only.** The prototype let any logged-in user
-  claim the Pi; the backend now requires admin for `/api/device/connect` and
-  the install command, since re-pointing physical hardware at a different
-  network shouldn't be a standard-user action. Everyone can still view
-  status, arm/disarm, and test-fire triggers (rate-limited).
-- **Passwords are bcrypt-hashed**, sessions are JWTs (12h expiry), and the
-  device key is a separate secret from user credentials — none of the
-  "auth hardening" items from the brief are left undone.
-- **Photos are served from local disk**, not stored as base64 in SQLite, to
-  keep the database fast as noted in the brief. Swap `backend/photos/` for
-  an S3-compatible bucket later without touching the API shape.
-- **Single-device model.** The schema note about adding a `device_id` for
-  multi-Pi setups was intentionally *not* built out, since you're running one
-  Pi. If you add a second one later, the `device` row becomes a table keyed
-  by `device_id`, and `/api/status`, `/api/pi/*`, and the sidebar all take a
-  device selector — everything else (accounts, trigger history shape,
-  WebSocket events) stays the same.
-- **Not built (optional per the brief):** a live MJPEG/WebRTC camera feed.
-  Only snapshot-on-detection photos are implemented, matching the "suggested,
-  not required" framing in the brief.
-
-## Phased plan status
-
-1. ✅ **Backend + DB** — REST API, SQLite, real accounts/settings.
-2. ✅ **Pi integration** — data contract implemented on both ends; the
-   dashboard reads real data everywhere the demo generators used to be.
-3. ✅ **Real-time** — `/ws/events` pushes detections and trigger acks
-   instantly; a 30s poll remains only as a fallback if the socket drops.
-4. ✅ **Cleanup** — `genLogs`, `genChart`, `genPhotoSVG`, `doRatSeq`, and
-   `DEFAULT_ACCOUNTS` no longer exist anywhere in `frontend/src/App.jsx`.
-
-## Deploying for real (public, accessible web app)
-
-This is the recommended split: **frontend on Vercel, backend on Railway**. Both
-have generous free tiers, deploy from a GitHub repo automatically, and give
-you HTTPS URLs — no port forwarding, no keeping your PC on 24/7, and no
-localhost/firewall wrangling for the Pi to deal with.
-
-### Step 1 — Push this project to GitHub
-Create a new GitHub repo and push the whole `ratavert/` folder to it (both
-`backend/` and `frontend/` in the same repo is fine — you'll point each
-platform at its own subfolder).
-
-### Step 2 — Deploy the backend to Railway
-1. Go to https://railway.app, sign in with GitHub, **New Project → Deploy from GitHub repo**.
-2. Select your repo. When asked for the root directory, set it to `backend`.
-3. Railway auto-detects Node and runs `npm install` + `npm start`. It also
-   picks up `backend/railway.json` automatically.
-4. Add a **persistent volume**: Settings → Volumes → Add Volume, mount path `/data`.
-5. Go to **Variables** and add everything from `backend/.env.example`, with
-   real values:
-   - `DATA_DIR=/data` (matches the volume mount path)
-   - `JWT_SECRET` / `DEVICE_KEY` — generate with `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`
-   - `SEED_ADMIN_USERNAME` / `SEED_ADMIN_PASSWORD` — your real admin login
-   - `CORS_ORIGIN` — leave as `http://localhost:5173` for now, you'll update it in Step 4
-6. Deploy. Railway gives you a public URL like `https://ratavert-backend-production.up.railway.app`.
-7. Confirm it's alive: visit `https://your-backend-url/api/health` in a
-   browser — you should see `{"ok":true,...}`.
-
-*(Prefer Render instead? `backend/render.yaml` does the equivalent setup —
-New → Blueprint → point at your repo.)*
-
-### Step 3 — Deploy the frontend to Vercel
-1. Go to https://vercel.com, sign in with GitHub, **Add New → Project**.
-2. Select your repo, set the root directory to `frontend`.
-3. Vercel auto-detects Vite (and reads `frontend/vercel.json`).
-4. Under **Environment Variables**, add:
-   - `VITE_API_URL` = your Railway backend URL from Step 2 (e.g. `https://ratavert-backend-production.up.railway.app`)
-   - `VITE_WS_URL` = the same URL but with `wss://` instead of `https://`
-5. Deploy. Vercel gives you a public URL like `https://ratavert.vercel.app`.
-
-### Step 4 — Connect the two
-Go back to Railway → your backend's Variables → update `CORS_ORIGIN` to your
-real Vercel URL (e.g. `https://ratavert.vercel.app`), redeploy.
-
-### Step 5 — Open your live site
-Visit your Vercel URL from any device, anywhere — sign in with the admin
-account you set in Step 2.
-
-### Step 6 — Point the Pi at the public backend instead of your PC
-This is the part that gets *simpler* now: instead of finding your PC's LAN
-IP and configuring Windows Firewall, the Pi just talks to your public
-Railway URL directly — it works from any network with internet access, not
-just your home Wi-Fi:
-```bash
-DEVICE_KEY=paste_your_device_key_here \
-BACKEND_URL=https://ratavert-backend-production.up.railway.app \
-python3 ratavert_client_example.py
-```
-No firewall rules, no port forwarding, no matching Wi-Fi networks required.
-
-### Ongoing
-Every `git push` to your repo auto-redeploys both platforms. Your database
-and photos persist across redeploys because they live on the Railway volume,
-not inside the container.
+## Security notes
+- Passwords are bcrypt-hashed; email codes are stored as salted SHA-256 hashes.
+- Sessions are JWTs (12 h) that become invalid after any password change or reset.
+- The device key, database URL, Supabase secret key and email API key live only in the backend host's environment variables; `.env` files are git-ignored.
+- Row-level security is on for every table; only the backend's server connection reads them.

@@ -1,4 +1,6 @@
 const crypto = require("crypto");
+const fs = require("fs");
+const path = require("path");
 const { Pool } = require("pg");
 const bcrypt = require("bcryptjs");
 
@@ -55,8 +57,18 @@ async function tx(fn) {
 }
 
 // Called once at startup, before the server accepts requests.
+async function runMigrations() {
+  const dir = path.join(__dirname, "migrations");
+  if (!fs.existsSync(dir)) return;
+  for (const file of fs.readdirSync(dir).filter((f) => f.endsWith(".sql")).sort()) {
+    await pool.query(fs.readFileSync(path.join(dir, file), "utf8"));
+    console.log(`[db] migration ${file} applied`);
+  }
+}
+
 async function init() {
   try {
+    await runMigrations();
     await pool.query("INSERT INTO device (id) VALUES (1) ON CONFLICT (id) DO NOTHING");
     await pool.query("INSERT INTO settings (id) VALUES (1) ON CONFLICT (id) DO NOTHING");
 
@@ -73,9 +85,9 @@ async function init() {
       }
       const hash = await bcrypt.hash(password, 10);
       await pool.query(
-        `INSERT INTO accounts (username, password_hash, role, active, created_at)
-         VALUES ($1, $2, 'admin', true, $3) ON CONFLICT (username) DO NOTHING`,
-        [username, hash, new Date().toISOString()]
+        `INSERT INTO accounts (username, password_hash, role, active, created_at, email)
+         VALUES ($1, $2, 'admin', true, $3, $4) ON CONFLICT (username) DO NOTHING`,
+        [username, hash, new Date().toISOString(), (process.env.SEED_ADMIN_EMAIL || "").trim().toLowerCase() || null]
       );
       console.log(`[seed] Created initial admin account "${username}". Change its password after first login.`);
       if (generated) {
@@ -85,7 +97,7 @@ async function init() {
   } catch (err) {
     if (err && err.code === "42P01") {
       throw new Error(
-        'The database tables do not exist yet. Run supabase/schema.sql in the Supabase SQL Editor first.'
+        'The database tables do not exist yet. Run backend/schema.sql in the Supabase SQL Editor first.'
       );
     }
     throw err;

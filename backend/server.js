@@ -18,6 +18,8 @@ const uuid = () => require("crypto").randomUUID();
 const { WebSocketServer } = require("ws");
 const { createClient } = require("@supabase/supabase-js");
 const db = require("./db");
+const mailer = require("./mailer");
+const crypto = require("crypto");
 
 const PORT = process.env.PORT || 4000;
 const JWT_SECRET = process.env.JWT_SECRET;
@@ -80,11 +82,24 @@ const requireUser = wrap(async (req, res, next) => {
   } catch {
     return res.status(401).json({ error: "Invalid or expired token" });
   }
-  const acc = await db.one("SELECT username, role, active FROM accounts WHERE username = $1", [payload.username]);
+  const acc = await db.one(
+    "SELECT username, role, active, email, email_verified, must_change_password, password_changed_at FROM accounts WHERE username = $1",
+    [payload.username]
+  );
   if (!acc || !acc.active) return res.status(401).json({ error: "Account not found or deactivated" });
-  req.user = { username: acc.username, role: acc.role };
+  // A password change or reset signs out every session that was issued before it.
+  if (acc.password_changed_at && (payload.pv || 0) < new Date(acc.password_changed_at).getTime()) {
+    return res.status(401).json({ error: "Your password was changed. Please sign in again." });
+  }
+  req.user = { username: acc.username, role: acc.role, email: acc.email, mustChangePassword: !!acc.must_change_password };
+  // Accounts holding an administrator-issued temporary password can do nothing
+  // except change it (and sign out) until they choose their own password.
+  if (acc.must_change_password && !MUST_CHANGE_ALLOWED.has(req.path)) {
+    return res.status(403).json({ error: "You must change your temporary password first.", code: "MUST_CHANGE_PASSWORD" });
+  }
   next();
 });
+const MUST_CHANGE_ALLOWED = new Set(["/api/me", "/api/auth/change-password", "/api/me/password", "/api/auth/logout"]);
 function requireAdmin(req, res, next) {
   if (req.user.role !== "admin") return res.status(403).json({ error: "Admin access required" });
   next();
@@ -122,6 +137,13 @@ function broadcast(type, payload, deviceId) {
     client.send(msg);
   });
 }
+// Sends an event only to the open sessions of one account.
+function pushToUser(username, type, payload) {
+  const msg = JSON.stringify({ type, payload });
+  wss.clients.forEach((client) => {
+    if (client.readyState === 1 && client.username === username) client.send(msg);
+  });
+}
 wss.on("connection", async (ws, req) => {
   const url = new URL(req.url, "http://localhost");
   const token = url.searchParams.get("token");
@@ -133,6 +155,7 @@ wss.on("connection", async (ws, req) => {
     return;
   }
   ws.role = payload.role;
+  ws.username = payload.username;
   try {
     ws.deviceId = await userDeviceId({ username: payload.username, role: payload.role });
   } catch {
@@ -148,6 +171,64 @@ setInterval(() => {
     ws.ping();
   });
 }, 15000);
+
+// ── Notifications (stored, delivered live over the WebSocket) ───────────────
+function notificationRow(n) {
+  return { id: Number(n.id), type: n.type, title: n.title, message: n.message, link: n.link, isRead: !!n.is_read, createdAt: n.created_at };
+}
+// recipients: array of usernames (duplicates and empty values are ignored).
+async function notify(recipients, { type, title, message = "", link = null }) {
+  const list = [...new Set((recipients || []).filter(Boolean))];
+  for (const r of list) {
+    try {
+      const row = await db.one(
+        `INSERT INTO notifications (recipient, type, title, message, link) VALUES ($1,$2,$3,$4,$5) RETURNING *`,
+        [r, type, title, message, link]
+      );
+      pushToUser(r, "notification", notificationRow(row));
+    } catch (err) {
+      console.error("[notify]", err.message);
+    }
+  }
+}
+async function adminUsernames() {
+  return (await db.many("SELECT username FROM accounts WHERE role = 'admin' AND active = true")).map((r) => r.username);
+}
+async function deviceOwner(deviceId) {
+  const d = await db.one("SELECT owner FROM device WHERE id = $1", [deviceId]);
+  return d ? d.owner : null;
+}
+
+// ── Activity logs / audit trail (append-only table) ────────────────────────
+// Never throws: a logging failure must not break the action being logged.
+async function logActivity({ username, role, action, module, description = "", status = "success", ip = null }) {
+  try {
+    const row = await db.one(
+      `INSERT INTO activity_logs (username, role, action, module, description, status, ip_address)
+       VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *`,
+      [username || "unknown", role || "guest", action, module, description, status, ip]
+    );
+    broadcastToAdmins("activity_log", activityRow(row));
+    return row;
+  } catch (err) {
+    console.error("[activity-log]", err.message);
+    return null;
+  }
+}
+// Shortcut for actions done by the signed-in user of a request.
+const logReq = (req, fields) => logActivity({ username: req.user?.username, role: req.user?.role, ip: req.ip, ...fields });
+function activityRow(r) {
+  return {
+    id: Number(r.id), username: r.username, role: r.role, action: r.action, module: r.module,
+    description: r.description, status: r.status, ipAddress: r.ip_address, createdAt: r.created_at,
+  };
+}
+function broadcastToAdmins(type, payload) {
+  const msg = JSON.stringify({ type, payload });
+  wss.clients.forEach((client) => {
+    if (client.readyState === 1 && client.role === "admin") client.send(msg);
+  });
+}
 
 async function deviceStatusPayload(deviceId = 1) {
   const d = (await db.one("SELECT * FROM device WHERE id = $1", [deviceId])) || {};
@@ -174,6 +255,7 @@ async function settingsPayload(deviceId = 1) {
 }
 
 const APP_TZ = process.env.APP_TIMEZONE || "Asia/Manila";
+const TRIGGER_LABEL = { lights: "Lights", audio: "Ultrasonic", pepper: "Diffuser", last: "Horn", vibrate: "Vibrate" };
 function fmtT(iso) {
   return new Date(iso).toLocaleTimeString("en-US", { timeZone: APP_TZ, hour: "numeric", minute: "2-digit", second: "2-digit", hour12: true });
 }
@@ -282,33 +364,275 @@ async function generateWeeklyReport(deviceId = 1) {
 }
 
 // ══════════════════════════════════════ AUTH ══════════════════════════════════
+const VERIFY_CODE_MINUTES = Number(process.env.VERIFY_CODE_MINUTES) || 15;
+const RESET_CODE_MINUTES = Number(process.env.RESET_CODE_MINUTES) || 15;
+const TEMP_PASSWORD_HOURS = Number(process.env.TEMP_PASSWORD_HOURS) || 72;
+const CODE_MAX_ATTEMPTS = 5;
+const RESEND_COOLDOWN_MS = 60 * 1000;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const USERNAME_RE = /^[a-z0-9._-]{3,32}$/;
+
+const normEmail = (e) => String(e || "").trim().toLowerCase();
+function passwordProblem(pw) {
+  const p = String(pw || "");
+  if (p.length < 8) return "Password must be at least 8 characters.";
+  if (!/[A-Za-z]/.test(p) || !/[0-9]/.test(p)) return "Password must contain both letters and numbers.";
+  return null;
+}
+function signToken(acc) {
+  // pv = password version; tokens from before the latest password change are rejected.
+  const pv = acc.password_changed_at ? new Date(acc.password_changed_at).getTime() : 0;
+  return jwt.sign({ username: acc.username, role: acc.role, pv }, JWT_SECRET, { expiresIn: "12h" });
+}
+function publicUser(acc) {
+  return { username: acc.username, role: acc.role, email: acc.email || null, mustChangePassword: !!acc.must_change_password };
+}
+// Readable temporary password: no look-alike characters, always letters + digits.
+function generateTempPassword() {
+  const letters = "ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz";
+  const digits = "23456789";
+  const all = letters + digits;
+  let out = letters[crypto.randomInt(letters.length)] + digits[crypto.randomInt(digits.length)];
+  while (out.length < 10) out += all[crypto.randomInt(all.length)];
+  return out.split("").sort(() => crypto.randomInt(3) - 1).join("");
+}
+const hashCode = (code) => crypto.createHash("sha256").update(`${JWT_SECRET}:${code}`).digest("hex");
+
+// Creates a fresh 6-digit code; every older unused code for the same purpose stops working.
+async function issueCode(username, purpose, minutes) {
+  const code = String(crypto.randomInt(0, 1000000)).padStart(6, "0");
+  await db.query("UPDATE email_tokens SET used_at = now() WHERE username = $1 AND purpose = $2 AND used_at IS NULL", [username, purpose]);
+  await db.query("INSERT INTO email_tokens (username, purpose, code_hash, expires_at) VALUES ($1,$2,$3,$4)", [
+    username,
+    purpose,
+    hashCode(code),
+    new Date(Date.now() + minutes * 60000).toISOString(),
+  ]);
+  return code;
+}
+// Checks a code; a correct code is consumed so it can never be used again.
+async function consumeCode(username, purpose, code) {
+  const t = await db.one(
+    "SELECT * FROM email_tokens WHERE username = $1 AND purpose = $2 AND used_at IS NULL ORDER BY created_at DESC LIMIT 1",
+    [username, purpose]
+  );
+  if (!t) return "No active code. Request a new one.";
+  if (new Date(t.expires_at) < new Date()) return "This code has expired. Request a new one.";
+  if (t.attempts >= CODE_MAX_ATTEMPTS) return "Too many wrong attempts. Request a new code.";
+  if (hashCode(String(code || "").trim()) !== t.code_hash) {
+    await db.query("UPDATE email_tokens SET attempts = attempts + 1 WHERE id = $1", [t.id]);
+    return "The code is incorrect.";
+  }
+  const r = await db.query("UPDATE email_tokens SET used_at = now() WHERE id = $1 AND used_at IS NULL", [t.id]);
+  if (r.rowCount !== 1) return "This code was already used.";
+  return null;
+}
+async function recentlySent(username, purpose) {
+  const t = await db.one("SELECT created_at FROM email_tokens WHERE username = $1 AND purpose = $2 ORDER BY created_at DESC LIMIT 1", [username, purpose]);
+  return t && Date.now() - new Date(t.created_at).getTime() < RESEND_COOLDOWN_MS;
+}
+async function sendVerification(acc) {
+  const code = await issueCode(acc.username, "verify", VERIFY_CODE_MINUTES);
+  await mailer.send("verifyEmail", acc.email, { username: acc.username, code, minutes: VERIFY_CODE_MINUTES });
+}
+
 app.post(
   "/api/auth/login",
   wrap(async (req, res) => {
     const { username, password } = req.body || {};
     if (!username || !password) return res.status(400).json({ error: "Username and password required" });
-    const acc = await db.one("SELECT * FROM accounts WHERE username = $1", [String(username).toLowerCase()]);
-    if (!acc) return res.status(401).json({ error: "Invalid credentials" });
-    if (!acc.active) return res.status(403).json({ error: "This account has been deactivated. Contact an administrator." });
-    if (!(await bcrypt.compare(String(password), acc.password_hash))) return res.status(401).json({ error: "Invalid credentials" });
-    const token = jwt.sign({ username: acc.username, role: acc.role }, JWT_SECRET, { expiresIn: "12h" });
-    res.json({ token, user: { username: acc.username, role: acc.role } });
+    const id = String(username).trim().toLowerCase();
+    // Sign in with either the username or the account's email address.
+    const acc = await db.one("SELECT * FROM accounts WHERE username = $1 OR lower(email) = $1 LIMIT 1", [id]);
+    const fail = (status, error, extra = {}) => {
+      logActivity({ username: acc ? acc.username : id, role: acc ? acc.role : "guest", action: "Login", module: "Authentication", description: error, status: "failed", ip: req.ip });
+      return res.status(status).json({ error, ...extra });
+    };
+    if (!acc) return fail(401, "Invalid credentials");
+    if (!acc.active) return fail(403, "This account has been deactivated. Contact an administrator.");
+    if (!(await bcrypt.compare(String(password), acc.password_hash))) return fail(401, "Invalid credentials");
+    if (!acc.email_verified) {
+      return fail(403, "Your email address is not verified yet. Enter the code we sent to your email.", { code: "EMAIL_NOT_VERIFIED", email: acc.email });
+    }
+    if (acc.must_change_password && acc.temp_password_expires_at && new Date(acc.temp_password_expires_at) < new Date()) {
+      return fail(403, "Your temporary password has expired. Use Forgot password, or ask the administrator to send a new one.");
+    }
+    await db.query("UPDATE accounts SET last_login_at = now() WHERE username = $1", [acc.username]);
+    logActivity({ username: acc.username, role: acc.role, action: "Login", module: "Authentication", description: "Signed in", ip: req.ip });
+    res.json({ token: signToken(acc), user: publicUser(acc) });
   })
 );
 
-app.get("/api/me", requireUser, (req, res) => res.json({ user: req.user }));
+app.post("/api/auth/logout", requireUser, (req, res) => {
+  logReq(req, { action: "Logout", module: "Authentication", description: "Signed out" });
+  res.json({ ok: true });
+});
+
+app.get("/api/me", requireUser, (req, res) =>
+  res.json({ user: { username: req.user.username, role: req.user.role, email: req.user.email || null, mustChangePassword: req.user.mustChangePassword } })
+);
+
+// ── Self-registration with email verification ───────────────────────────────
+app.post(
+  "/api/auth/register",
+  wrap(async (req, res) => {
+    const { username, email, password, deviceCode } = req.body || {};
+    const u = String(username || "").trim().toLowerCase();
+    const e = normEmail(email);
+    if (!USERNAME_RE.test(u)) return res.status(400).json({ error: "Username must be 3–32 characters: letters, numbers, dot, dash or underscore." });
+    if (!EMAIL_RE.test(e)) return res.status(400).json({ error: "Enter a valid email address." });
+    const pwErr = passwordProblem(password);
+    if (pwErr) return res.status(400).json({ error: pwErr });
+    if (await db.one("SELECT 1 FROM accounts WHERE username = $1", [u])) return res.status(409).json({ error: "That username is already taken." });
+    if (await db.one("SELECT 1 FROM accounts WHERE lower(email) = $1", [e])) return res.status(409).json({ error: "That email address is already registered." });
+
+    let pairDev = null;
+    if (deviceCode && String(deviceCode).trim()) {
+      pairDev = await db.one("SELECT id, owner FROM device WHERE pair_hash = $1", [await pairTag(deviceCode)]);
+      if (!pairDev) return res.status(404).json({ error: "Device code not recognised. Check the code and make sure the Pi is running." });
+      if (pairDev.owner) return res.status(409).json({ error: "That device is already linked to another account." });
+    }
+    let stale = [];
+    await db.tx(async (client) => {
+      stale = await purgeAccountData(client, u, pairDev ? [pairDev.id] : []);
+    });
+    removePhotos(stale).catch(() => {});
+    const acc = await db.one(
+      `INSERT INTO accounts (username, password_hash, role, active, created_at, email, email_verified)
+       VALUES ($1,$2,'user',true,now(),$3,false) ON CONFLICT DO NOTHING RETURNING *`,
+      [u, await bcrypt.hash(String(password), 10), e]
+    );
+    if (!acc) return res.status(409).json({ error: "That username or email is already registered." });
+    if (pairDev) await db.query("UPDATE device SET owner = $1 WHERE id = $2 AND owner IS NULL", [u, pairDev.id]);
+
+    let emailSent = true;
+    try {
+      await sendVerification(acc);
+    } catch (err) {
+      emailSent = false;
+      console.error("[mail]", err.message);
+    }
+    logActivity({ username: u, role: "user", action: "Register", module: "Accounts", description: `Registered with ${e}${pairDev ? " and linked a device" : ""}`, ip: req.ip });
+    notify(await adminUsernames(), { type: "account", title: "New user registered", message: `${u} (${e}) created an account and is verifying their email.`, link: "admin" });
+    broadcast("accounts_changed", {});
+    res.status(201).json({ ok: true, email: e, emailSent });
+  })
+);
+
+app.post(
+  "/api/auth/verify-email",
+  wrap(async (req, res) => {
+    const e = normEmail(req.body && req.body.email);
+    const acc = await db.one("SELECT * FROM accounts WHERE lower(email) = $1", [e]);
+    if (!acc) return res.status(400).json({ error: "The code is incorrect." });
+    if (acc.email_verified) return res.status(400).json({ error: "This email is already verified. You can sign in." });
+    const problem = await consumeCode(acc.username, "verify", req.body && req.body.code);
+    if (problem) {
+      logActivity({ username: acc.username, role: acc.role, action: "Verify email", module: "Authentication", description: problem, status: "failed", ip: req.ip });
+      return res.status(400).json({ error: problem });
+    }
+    await db.query("UPDATE accounts SET email_verified = true, last_login_at = now() WHERE username = $1", [acc.username]);
+    logActivity({ username: acc.username, role: acc.role, action: "Verify email", module: "Authentication", description: `Verified ${e}`, ip: req.ip });
+    notify([acc.username], { type: "account", title: "Welcome to RatAvert", message: "Your email is verified and your account is active.", link: "dashboard" });
+    notify(await adminUsernames(), { type: "account", title: "User verified", message: `${acc.username} verified their email address.`, link: "admin" });
+    broadcast("accounts_changed", {});
+    res.json({ token: signToken(acc), user: publicUser({ ...acc, email_verified: true }) });
+  })
+);
+
+app.post(
+  "/api/auth/resend-verification",
+  wrap(async (req, res) => {
+    const e = normEmail(req.body && req.body.email);
+    const acc = await db.one("SELECT * FROM accounts WHERE lower(email) = $1 AND email_verified = false", [e]);
+    if (acc) {
+      if (await recentlySent(acc.username, "verify")) return res.status(429).json({ error: "Please wait a minute before requesting another code." });
+      try {
+        await sendVerification(acc);
+      } catch (err) {
+        console.error("[mail]", err.message);
+        return res.status(502).json({ error: "The email could not be sent. Try again in a few minutes." });
+      }
+      logActivity({ username: acc.username, role: acc.role, action: "Resend verification", module: "Authentication", description: `New code sent to ${e}`, ip: req.ip });
+    }
+    res.json({ ok: true });
+  })
+);
+
+// ── Forgot / reset password ─────────────────────────────────────────────────
+app.post(
+  "/api/auth/forgot-password",
+  wrap(async (req, res) => {
+    const e = normEmail(req.body && req.body.email);
+    if (!EMAIL_RE.test(e)) return res.status(400).json({ error: "Enter a valid email address." });
+    const acc = await db.one("SELECT * FROM accounts WHERE lower(email) = $1 AND active = true", [e]);
+    // Same answer whether or not the email exists, so accounts cannot be discovered.
+    if (acc) {
+      if (await recentlySent(acc.username, "reset")) return res.status(429).json({ error: "Please wait a minute before requesting another code." });
+      const code = await issueCode(acc.username, "reset", RESET_CODE_MINUTES);
+      try {
+        await mailer.send("resetPassword", acc.email, { username: acc.username, code, minutes: RESET_CODE_MINUTES });
+      } catch (err) {
+        console.error("[mail]", err.message);
+        return res.status(502).json({ error: "The email could not be sent. Try again in a few minutes." });
+      }
+      logActivity({ username: acc.username, role: acc.role, action: "Forgot password", module: "Authentication", description: `Reset code sent to ${e}`, ip: req.ip });
+    } else {
+      logActivity({ username: e, role: "guest", action: "Forgot password", module: "Authentication", description: "Reset requested for an unknown email", status: "failed", ip: req.ip });
+    }
+    res.json({ ok: true, message: "If that email belongs to an account, a reset code has been sent." });
+  })
+);
+
+app.post(
+  "/api/auth/reset-password",
+  wrap(async (req, res) => {
+    const { email, code, newPassword } = req.body || {};
+    const e = normEmail(email);
+    const pwErr = passwordProblem(newPassword);
+    if (pwErr) return res.status(400).json({ error: pwErr });
+    const acc = await db.one("SELECT * FROM accounts WHERE lower(email) = $1 AND active = true", [e]);
+    if (!acc) return res.status(400).json({ error: "The code is incorrect." });
+    const problem = await consumeCode(acc.username, "reset", code);
+    if (problem) {
+      logActivity({ username: acc.username, role: acc.role, action: "Reset password", module: "Authentication", description: problem, status: "failed", ip: req.ip });
+      return res.status(400).json({ error: problem });
+    }
+    // A reset also completes any pending temporary-password change and proves the email works.
+    await db.query(
+      `UPDATE accounts SET password_hash = $1, must_change_password = false, temp_password_expires_at = NULL,
+              email_verified = true, password_changed_at = now() WHERE username = $2`,
+      [await bcrypt.hash(String(newPassword), 10), acc.username]
+    );
+    logActivity({ username: acc.username, role: acc.role, action: "Reset password", module: "Authentication", description: "Password reset with an emailed code", ip: req.ip });
+    notify([acc.username], { type: "security", title: "Password reset", message: "Your password was reset using an emailed code.", link: "settings" });
+    mailer.send("passwordChanged", acc.email, { username: acc.username }).catch((err) => console.error("[mail]", err.message));
+    res.json({ ok: true });
+  })
+);
 
 const changePassword = wrap(async (req, res) => {
   const { currentPassword, newPassword } = req.body || {};
   if (!currentPassword || !newPassword) return res.status(400).json({ error: "Current and new password are required" });
-  if (String(newPassword).length < 6) return res.status(400).json({ error: "New password must be at least 6 characters" });
-  const acc = await db.one("SELECT password_hash FROM accounts WHERE username = $1", [req.user.username]);
+  const pwErr = passwordProblem(newPassword);
+  if (pwErr) return res.status(400).json({ error: pwErr });
+  if (String(currentPassword) === String(newPassword)) return res.status(400).json({ error: "The new password must be different from the current one." });
+  const acc = await db.one("SELECT * FROM accounts WHERE username = $1", [req.user.username]);
   if (!acc || !(await bcrypt.compare(String(currentPassword), acc.password_hash))) {
+    logReq(req, { action: "Change password", module: "Account Settings", description: "Current password was incorrect", status: "failed" });
     return res.status(401).json({ error: "Current password is incorrect" });
   }
-  const hash = await bcrypt.hash(String(newPassword), 10);
-  await db.query("UPDATE accounts SET password_hash = $1 WHERE username = $2", [hash, req.user.username]);
-  res.json({ ok: true });
+  const wasTemp = !!acc.must_change_password;
+  const fresh = await db.one(
+    `UPDATE accounts SET password_hash = $1, must_change_password = false, temp_password_expires_at = NULL,
+            password_changed_at = now() WHERE username = $2 RETURNING *`,
+    [await bcrypt.hash(String(newPassword), 10), req.user.username]
+  );
+  // Older sessions are now invalid, so hand this one a fresh token.
+  logReq(req, { action: "Change password", module: "Account Settings", description: wasTemp ? "Replaced the temporary password at first sign-in" : "Changed password" });
+  notify([acc.username], { type: "security", title: "Password changed", message: wasTemp ? "Your temporary password was replaced. Your account is fully active." : "Your account password was changed.", link: "settings" });
+  if (acc.email) mailer.send("passwordChanged", acc.email, { username: acc.username }).catch((err) => console.error("[mail]", err.message));
+  res.json({ ok: true, token: signToken(fresh), user: publicUser(fresh) });
 });
 // The dashboard may call either path; both do the same thing.
 app.post("/api/auth/change-password", requireUser, changePassword);
@@ -375,7 +699,8 @@ app.get(
   requireAdmin,
   wrap(async (req, res) => {
     const rows = await db.many(
-      `SELECT a.username, a.role, a.active, a.created_at,
+      `SELECT a.username, a.role, a.active, a.created_at, a.email, a.email_verified, a.must_change_password,
+              a.temp_password_expires_at, a.last_login_at,
               (SELECT COUNT(*)::int FROM trigger_events t
                 WHERE t.requested_by = a.username AND t.source = 'manual'
                   AND t.created_at >= a.created_at) AS triggers_fired,
@@ -391,27 +716,49 @@ app.get(
         role: a.role,
         active: !!a.active,
         createdAt: a.created_at,
+        email: a.email || null,
+        emailVerified: !!a.email_verified,
+        mustChangePassword: !!a.must_change_password,
+        tempPasswordExpiresAt: a.temp_password_expires_at || null,
+        lastLoginAt: a.last_login_at || null,
         triggersFired: a.triggers_fired,
-        lastActivity: a.last_activity || null,
+        lastActivity: a.last_activity || a.last_login_at || null,
       }))
     );
   })
 );
+
+// Gives an account a new temporary password, emails it, and forces a change at next sign-in.
+async function issueTempPassword(username, email, createdBy) {
+  const tempPassword = generateTempPassword();
+  await db.query(
+    `UPDATE accounts SET password_hash = $1, must_change_password = true, temp_password_expires_at = $2,
+            password_changed_at = now() WHERE username = $3`,
+    [await bcrypt.hash(tempPassword, 10), new Date(Date.now() + TEMP_PASSWORD_HOURS * 3600000).toISOString(), username]
+  );
+  try {
+    await mailer.send("tempPassword", email, { username, tempPassword, hours: TEMP_PASSWORD_HOURS, createdBy });
+    return { emailSent: true };
+  } catch (err) {
+    console.error("[mail]", err.message);
+    // Email failed: hand the password to the admin once so the account is still usable.
+    return { emailSent: false, tempPassword };
+  }
+}
 
 app.post(
   "/api/accounts",
   requireUser,
   requireAdmin,
   wrap(async (req, res) => {
-    const { username, password, role, deviceCode } = req.body || {};
-    if (!username || !password) return res.status(400).json({ error: "Username and password required" });
-    const u = String(username).toLowerCase().trim();
-    if (!u) return res.status(400).json({ error: "Username and password required" });
+    const { username, email, role, deviceCode } = req.body || {};
+    const u = String(username || "").trim().toLowerCase();
+    const e = normEmail(email);
+    if (!USERNAME_RE.test(u)) return res.status(400).json({ error: "Username must be 3–32 characters: letters, numbers, dot, dash or underscore." });
+    if (!EMAIL_RE.test(e)) return res.status(400).json({ error: "A valid email address is required; the temporary password is sent there." });
     const r = role === "admin" ? "admin" : "user";
-    const hash = await bcrypt.hash(String(password), 10);
-    if (await db.one("SELECT 1 FROM accounts WHERE username = $1", [u])) {
-      return res.status(409).json({ error: "That username already exists" });
-    }
+    if (await db.one("SELECT 1 FROM accounts WHERE username = $1", [u])) return res.status(409).json({ error: "That username already exists" });
+    if (await db.one("SELECT 1 FROM accounts WHERE lower(email) = $1", [e])) return res.status(409).json({ error: "That email address is already used by another account" });
     // Optional device code: links the Pi that holds this code to the new account.
     let pairDev = null;
     if (r === "user" && deviceCode && String(deviceCode).trim()) {
@@ -426,15 +773,42 @@ app.post(
       stale = await purgeAccountData(client, u, pairDev ? [pairDev.id] : []);
     });
     removePhotos(stale).catch(() => {});
+    // The real password is set by issueTempPassword right after; this random hash is never usable.
     const inserted = await db.one(
-      `INSERT INTO accounts (username, password_hash, role, active, created_at)
-       VALUES ($1,$2,$3,true,$4) ON CONFLICT (username) DO NOTHING RETURNING username`,
-      [u, hash, r, new Date().toISOString()]
+      `INSERT INTO accounts (username, password_hash, role, active, created_at, email, email_verified, must_change_password)
+       VALUES ($1,$2,$3,true,now(),$4,true,true) ON CONFLICT DO NOTHING RETURNING username`,
+      [u, await bcrypt.hash(crypto.randomBytes(24).toString("hex"), 10), r, e]
     );
     if (!inserted) return res.status(409).json({ error: "That username already exists" });
     if (pairDev) await db.query("UPDATE device SET owner = $1 WHERE id = $2 AND owner IS NULL", [u, pairDev.id]);
+    const sent = await issueTempPassword(u, e, req.user.username);
+    logReq(req, {
+      action: "Create account",
+      module: "Accounts",
+      description: `Created ${r} account "${u}" (${e})${pairDev ? ", device linked" : ""}; temporary password ${sent.emailSent ? "emailed" : "NOT emailed (shown to admin)"}`,
+      status: sent.emailSent ? "success" : "warning",
+    });
+    notify((await adminUsernames()).filter((a) => a !== req.user.username), { type: "account", title: "Account created", message: `${req.user.username} created the ${r} account "${u}".`, link: "admin" });
     broadcast("accounts_changed", {});
-    res.status(201).json({ username: u, role: r, active: true, deviceLinked: !!pairDev });
+    res.status(201).json({ username: u, role: r, active: true, email: e, deviceLinked: !!pairDev, ...sent });
+  })
+);
+
+app.post(
+  "/api/accounts/:username/temp-password",
+  requireUser,
+  requireAdmin,
+  wrap(async (req, res) => {
+    const u = req.params.username.toLowerCase();
+    const acc = await db.one("SELECT username, email FROM accounts WHERE username = $1", [u]);
+    if (!acc) return res.status(404).json({ error: "Account not found" });
+    if (u === req.user.username) return res.status(400).json({ error: "Use Settings to change your own password" });
+    if (!acc.email) return res.status(400).json({ error: "Add an email address to this account first" });
+    const sent = await issueTempPassword(u, acc.email, req.user.username);
+    logReq(req, { action: "Reset to temporary password", module: "Accounts", description: `Issued a new temporary password to "${u}"`, status: sent.emailSent ? "success" : "warning" });
+    notify([u], { type: "security", title: "New temporary password", message: "An administrator issued you a new temporary password. Check your email.", link: "settings" });
+    broadcast("accounts_changed", {});
+    res.json({ ok: true, ...sent });
   })
 );
 
@@ -444,27 +818,40 @@ app.patch(
   requireAdmin,
   wrap(async (req, res) => {
     const u = req.params.username.toLowerCase();
-    const acc = await db.one("SELECT username FROM accounts WHERE username = $1", [u]);
+    const acc = await db.one("SELECT username, role, active, email FROM accounts WHERE username = $1", [u]);
     if (!acc) return res.status(404).json({ error: "Account not found" });
-    if (u === req.user.username) return res.status(400).json({ error: "You can't change your own role or status" });
-    const { role, active, password } = req.body || {};
+    const { role, active, email } = req.body || {};
+    if (u === req.user.username && (role || typeof active === "boolean")) return res.status(400).json({ error: "You can't change your own role or status" });
     const sets = [];
     const vals = [];
-    if (role) {
+    const changes = [];
+    if (role && role !== acc.role) {
       vals.push(role === "admin" ? "admin" : "user");
       sets.push(`role = $${vals.length}`);
+      changes.push(`role ${acc.role} → ${vals[vals.length - 1]}`);
     }
-    if (typeof active === "boolean") {
+    if (typeof active === "boolean" && active !== acc.active) {
       vals.push(active);
       sets.push(`active = $${vals.length}`);
+      changes.push(active ? "reactivated" : "deactivated");
     }
-    if (password) {
-      vals.push(await bcrypt.hash(String(password), 10));
-      sets.push(`password_hash = $${vals.length}`);
+    if (email !== undefined) {
+      const e = normEmail(email);
+      if (!EMAIL_RE.test(e)) return res.status(400).json({ error: "Enter a valid email address." });
+      if (await db.one("SELECT 1 FROM accounts WHERE lower(email) = $1 AND username != $2", [e, u])) {
+        return res.status(409).json({ error: "That email address is already used by another account" });
+      }
+      vals.push(e);
+      sets.push(`email = $${vals.length}`);
+      changes.push(`email ${acc.email || "(none)"} → ${e}`);
     }
     if (sets.length) {
       vals.push(u);
       await db.query(`UPDATE accounts SET ${sets.join(", ")} WHERE username = $${vals.length}`, vals);
+      logReq(req, { action: "Update account", module: "Accounts", description: `"${u}": ${changes.join(", ")}` });
+      if (u !== req.user.username) {
+        notify([u], { type: "account", title: "Account updated", message: `An administrator changed your account: ${changes.join(", ")}.`, link: "settings" });
+      }
     }
     broadcast("accounts_changed", {});
     res.json({ ok: true });
@@ -472,7 +859,8 @@ app.patch(
 );
 
 // Admin deletes an account. Requires the admin's own password as confirmation.
-// The account's device (if any) is unassigned; detection history is kept.
+// The account's device (if any) is unassigned and its data is removed.
+// Activity log entries are kept: the audit trail is append-only.
 app.delete(
   "/api/accounts/:username",
   requireUser,
@@ -483,17 +871,21 @@ app.delete(
     if (!password) return res.status(400).json({ error: "Your admin password is required" });
     const me = await db.one("SELECT password_hash FROM accounts WHERE username = $1", [req.user.username]);
     if (!me || !(await bcrypt.compare(String(password), me.password_hash))) {
+      logReq(req, { action: "Delete account", module: "Accounts", description: `Wrong admin password while deleting "${u}"`, status: "failed" });
       return res.status(401).json({ error: "Admin password is incorrect" });
     }
     if (u === req.user.username) return res.status(400).json({ error: "You can't delete your own account" });
     const acc = await db.one("SELECT username FROM accounts WHERE username = $1", [u]);
     if (!acc) return res.status(404).json({ error: "Account not found" });
-        let photos = [];
+    let photos = [];
     await db.tx(async (client) => {
       photos = await purgeAccountData(client, u);
+      await client.query("DELETE FROM notifications WHERE recipient = $1", [u]);
+      await client.query("DELETE FROM email_tokens WHERE username = $1", [u]);
       await client.query("DELETE FROM accounts WHERE username = $1", [u]);
     });
     await removePhotos(photos);
+    logReq(req, { action: "Delete account", module: "Accounts", description: `Deleted account "${u}" and its data` });
     broadcast("accounts_changed", {});
     res.json({ ok: true });
   })
@@ -549,6 +941,13 @@ app.post(
     }
     const status = await deviceStatusPayload(devId);
     const settings = await settingsPayload(devId);
+    const changed = [];
+    if (typeof detecting === "boolean") changed.push(`detection ${detecting ? "ON" : "OFF"}`);
+    if (Number.isFinite(detectionInterval)) changed.push(`interval ${Math.round(detectionInterval)}s`);
+    if (armed && typeof armed === "object") {
+      Object.entries(armed).forEach(([k, v]) => changed.push(`${TRIGGER_LABEL[k] || k} ${v ? "armed" : "disarmed"}`));
+    }
+    if (changed.length) logReq(req, { action: "Update settings", module: "Settings", description: `Device ${devId}: ${changed.join(", ")}` });
     if (armed && typeof armed === "object") broadcast("status", status, devId);
     broadcast("settings", settings, devId);
     res.json({ settings, status });
@@ -606,7 +1005,10 @@ app.post(
     const devId = (await userDeviceId(req.user, req.body && req.body.device)) || (req.user.role === "admin" ? 1 : 0);
     if (!devId) return res.status(403).json({ error: "No device is assigned to your account" });
     const armedRow = await db.one(`SELECT ${ARMED_COL[type]} AS armed FROM device WHERE id = $1`, [devId]);
-    if (!armedRow || !armedRow.armed) return res.status(409).json({ error: "That deterrent is disarmed. Arm it first." });
+    if (!armedRow || !armedRow.armed) {
+      logReq(req, { action: "Fire deterrent", module: "Triggers", description: `${TRIGGER_LABEL[type]} is disarmed`, status: "failed" });
+      return res.status(409).json({ error: "That deterrent is disarmed. Arm it first." });
+    }
     const key = `${req.user.username}:${type}`;
     const last = lastFired.get(key) || 0;
     if (Date.now() - last < TRIGGER_COOLDOWN_MS) {
@@ -637,6 +1039,7 @@ app.post(
     }
 
     broadcast("trigger_requested", { id: eventId, type, status: "pending", user: req.user.username, ts: now }, devId);
+    logReq(req, { action: "Fire deterrent", module: "Triggers", description: `Manual test of ${TRIGGER_LABEL[type]} on device ${devId}`, status: "pending" });
     res.status(202).json({ id: eventId, status: "pending" });
   })
 );
@@ -815,9 +1218,10 @@ app.post(
   requireUser,
   requireAdmin,
   wrap(async (req, res) => {
-        const devs = await db.many("SELECT id FROM device ORDER BY id");
+    const devs = await db.many("SELECT id FROM device ORDER BY id");
     let id = null;
     for (const d of devs) id = await generateWeeklyReport(d.id);
+    logReq(req, { action: "Generate report", module: "Device Reports", description: `Generated weekly report snapshot for ${devs.length} device(s)` });
     res.status(201).json({ id });
   })
 );
@@ -849,6 +1253,7 @@ app.post(
   wrap(async (req, res) => {
     const { online, ip, armed, last_seen, pair_code } = req.body || {};
     const flag = (v) => (v === undefined ? null : !!v);
+    const before = await db.one("SELECT online, owner FROM device WHERE id = $1", [req.deviceId]);
     await db.query(
       `UPDATE device SET
          online       = $1,
@@ -874,6 +1279,10 @@ app.post(
     );
     const status = await deviceStatusPayload(req.deviceId);
     broadcast("status", status, req.deviceId);
+    if (before && !before.online && online !== false) {
+      logActivity({ username: `device-${req.deviceId}`, role: "device", action: "Device online", module: "Device", description: `Heartbeat received${ip ? ` from ${ip}` : ""}`, ip: req.ip });
+      notify([before.owner, ...(await adminUsernames())], { type: "device", title: "Device back online", message: `${before.owner ? `${before.owner}'s RatAvert device` : `Device ${req.deviceId}`} is online and reporting.`, link: "dashboard" });
+    }
     // The Pi reads these back so it only fires deterrents that are armed.
     const settings = await settingsPayload(req.deviceId);
     res.json({ ok: true, armed: status.armed, detecting: settings.detecting });
@@ -933,6 +1342,16 @@ app.post(
 
     const detRow = await db.one("SELECT * FROM detections WHERE id = $1", [id]);
     broadcast("detection", detectionToLogEntry(detRow), req.deviceId);
+    const pct = conf != null ? `${Math.round(conf * 100)}%` : "n/a";
+    const fired = actions.map((a) => TRIGGER_LABEL[a] || a).join(", ") || "none";
+    logActivity({ username: `device-${req.deviceId}`, role: "device", action: "Rat detected", module: "Detection", description: `Confidence ${pct}; deterrents fired: ${fired}${escalated ? "; escalated to Horn" : ""}`, ip: req.ip });
+    const owner = await deviceOwner(req.deviceId);
+    notify([owner, ...(await adminUsernames())], {
+      type: "detection",
+      title: "Rat detected",
+      message: `${owner ? `${owner}'s device` : `Device ${req.deviceId}`} · confidence ${pct} · deterrents: ${fired}`,
+      link: detRow.photo_path ? `photo:${photoUrlFor(detRow.photo_path)}` : "activity",
+    });
     const trgRows = await db.many(`${TRIGGER_SELECT} WHERE t.detection_id = $1 ORDER BY t.created_at`, [id]);
     for (const t of trgRows) broadcast("trigger_ack", triggerToLogEntry(t), req.deviceId);
     res.status(201).json({ id });
@@ -967,7 +1386,21 @@ app.post(
 
     if (row.trigger_event_id) {
       const t = await db.one(`${TRIGGER_SELECT} WHERE t.id = $1`, [row.trigger_event_id]);
-      if (t) broadcast("trigger_ack", triggerToLogEntry(t), req.deviceId);
+      if (t) {
+        broadcast("trigger_ack", triggerToLogEntry(t), req.deviceId);
+        const ok = status === "ok";
+        logActivity({
+          username: `device-${req.deviceId}`, role: "device", action: "Deterrent result", module: "Triggers",
+          description: `${TRIGGER_LABEL[t.type] || t.type} requested by ${t.requested_by || "auto-detect"} ${ok ? "fired successfully" : "FAILED"}`,
+          status: ok ? "success" : "failed", ip: req.ip,
+        });
+        notify([t.requested_by && t.requested_by !== "auto-detect" ? t.requested_by : await deviceOwner(req.deviceId)], {
+          type: ok ? "trigger" : "alert",
+          title: ok ? `${TRIGGER_LABEL[t.type] || t.type} fired` : `${TRIGGER_LABEL[t.type] || t.type} failed`,
+          message: ok ? "The device confirmed the deterrent test." : "The device reported that this deterrent did not fire. Check the hardware.",
+          link: "triggers",
+        });
+      }
     }
     res.json({ ok: true });
   })
@@ -990,6 +1423,82 @@ app.get(
     );
     rows.sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
     res.json(rows.map((c) => ({ id: c.id, type: c.type, duration: c.duration })));
+  })
+);
+
+// ══════════════════════════════════════ NOTIFICATIONS ════════════════════════
+app.get(
+  "/api/notifications",
+  requireUser,
+  wrap(async (req, res) => {
+    const limit = parseLimit(req.query.limit, 30, 100);
+    const rows = await db.many("SELECT * FROM notifications WHERE recipient = $1 ORDER BY created_at DESC, id DESC LIMIT $2", [req.user.username, limit]);
+    const { c } = await db.one("SELECT COUNT(*)::int AS c FROM notifications WHERE recipient = $1 AND is_read = false", [req.user.username]);
+    res.json({ items: rows.map(notificationRow), unread: c });
+  })
+);
+
+// Mark one notification read or unread: body { read: true | false }.
+app.patch(
+  "/api/notifications/:id",
+  requireUser,
+  wrap(async (req, res) => {
+    const read = !(req.body && req.body.read === false);
+    const row = await db.one(
+      "UPDATE notifications SET is_read = $1, read_at = CASE WHEN $1 THEN now() ELSE NULL END WHERE id = $2 AND recipient = $3 RETURNING *",
+      [read, Number(req.params.id) || 0, req.user.username]
+    );
+    if (!row) return res.status(404).json({ error: "Notification not found" });
+    const { c } = await db.one("SELECT COUNT(*)::int AS c FROM notifications WHERE recipient = $1 AND is_read = false", [req.user.username]);
+    pushToUser(req.user.username, "notifications_unread", { unread: c });
+    res.json({ item: notificationRow(row), unread: c });
+  })
+);
+
+app.post(
+  "/api/notifications/read-all",
+  requireUser,
+  wrap(async (req, res) => {
+    await db.query("UPDATE notifications SET is_read = true, read_at = now() WHERE recipient = $1 AND is_read = false", [req.user.username]);
+    pushToUser(req.user.username, "notifications_unread", { unread: 0 });
+    res.json({ ok: true, unread: 0 });
+  })
+);
+
+// ══════════════════════════════════════ ACTIVITY LOGS (admin) ═════════════════
+// Read-only: there is deliberately no endpoint that edits or deletes a log, and
+// the database trigger on activity_logs rejects any UPDATE, DELETE or TRUNCATE.
+app.get(
+  "/api/activity-logs",
+  requireUser,
+  requireAdmin,
+  wrap(async (req, res) => {
+    const pageSize = parseLimit(req.query.pageSize, 25, 200);
+    const page = Math.max(1, Math.floor(Number(req.query.page)) || 1);
+    const where = [];
+    const vals = [];
+    const add = (sql, v) => {
+      vals.push(v);
+      where.push(sql.split("?").join(`$${vals.length}`));
+    };
+    const q = String(req.query.q || "").trim();
+    if (q) add("(username ILIKE ? OR action ILIKE ? OR module ILIKE ? OR description ILIKE ?)", `%${q}%`);
+    if (req.query.module) add("module = ?", String(req.query.module));
+    if (req.query.role) add("role = ?", String(req.query.role));
+    if (req.query.status) add("status = ?", String(req.query.status));
+    if (req.query.user) add("username = ?", String(req.query.user).toLowerCase());
+    const from = toIso(req.query.from);
+    const to = toIso(req.query.to);
+    if (from) add("created_at >= ?", from);
+    if (to) add("created_at <= ?", to);
+    const whereSql = where.length ? `WHERE ${where.join(" AND ")}` : "";
+    const { c } = await db.one(`SELECT COUNT(*)::int AS c FROM activity_logs ${whereSql}`, vals);
+    const rows = await db.many(
+      `SELECT * FROM activity_logs ${whereSql} ORDER BY created_at DESC, id DESC LIMIT ${pageSize} OFFSET ${(page - 1) * pageSize}`,
+      vals
+    );
+    const modules = (await db.many("SELECT DISTINCT module FROM activity_logs ORDER BY module")).map((r) => r.module);
+    res.json({ items: rows.map(activityRow), total: c, page, pageSize, modules });
   })
 );
 
@@ -1022,7 +1531,12 @@ function startBackgroundJobs() {
         "UPDATE device SET online = false WHERE online = true AND last_seen IS NOT NULL AND last_seen < $1 RETURNING id",
         [cutoff]
       );
-      for (const r of rows) broadcast("status", await deviceStatusPayload(r.id), r.id);
+      for (const r of rows) {
+        broadcast("status", await deviceStatusPayload(r.id), r.id);
+        const owner = await deviceOwner(r.id);
+        logActivity({ username: `device-${r.id}`, role: "device", action: "Device offline", module: "Device", description: "No heartbeat received; marked offline by the scheduled check", status: "warning" });
+        notify([owner, ...(await adminUsernames())], { type: "device", title: "Device went offline", message: `${owner ? `${owner}'s RatAvert device` : `Device ${r.id}`} stopped sending heartbeats.`, link: "dashboard" });
+      }
     } catch (err) {
       console.error("[offline-check]", err.message);
     } finally {
@@ -1030,22 +1544,80 @@ function startBackgroundJobs() {
     }
   }, 5000);
 
-  // Auto-generate a snapshot every Sunday at 00:00, once per day at most.
+  // Auto-generate a snapshot every Sunday at 00:00 (APP_TIMEZONE), once per day at most.
   let lastAutoGenDate = null;
   setInterval(async () => {
-    const now = new Date();
-    if (now.getDay() !== 0 || now.getHours() !== 0) return;
-    const today = now.toDateString();
+    const now = localParts();
+    if (now.weekday !== "Sun" || now.hour !== 0) return;
+    const today = now.date;
     if (lastAutoGenDate === today) return;
     lastAutoGenDate = today; // claim the day first so overlapping ticks cannot create two reports
     try {
       const devs = await db.many("SELECT id FROM device ORDER BY id");
       for (const d of devs) await generateWeeklyReport(d.id);
+      logActivity({ username: "system", role: "system", action: "Generate report", module: "Device Reports", description: "Scheduled weekly report snapshot (Sunday 00:00)" });
+      notify(await adminUsernames(), { type: "report", title: "Weekly report ready", message: "This week's device report snapshot was generated automatically.", link: "activity" });
     } catch (err) {
       lastAutoGenDate = null; // try again on the next tick
       console.error("[weekly-report]", err.message);
     }
   }, 60000);
+}
+
+// Current date/time parts in APP_TIMEZONE (the server itself runs in UTC).
+function localParts(d = new Date()) {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-US", { timeZone: APP_TZ, weekday: "short", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23" })
+      .formatToParts(d)
+      .map((p) => [p.type, p.value])
+  );
+  return { weekday: parts.weekday, hour: Number(parts.hour), date: `${parts.year}-${parts.month}-${parts.day}` };
+}
+
+// Scheduled (cron-style) jobs for time-based notifications and housekeeping.
+function startScheduledNotifications() {
+  const DAILY_HOUR = Number(process.env.DAILY_SUMMARY_HOUR ?? 20); // 8 PM local time
+  let lastSummaryDate = null;
+  setInterval(async () => {
+    const now = localParts();
+    if (now.hour !== DAILY_HOUR || lastSummaryDate === now.date) return;
+    lastSummaryDate = now.date;
+    try {
+      const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+      const devs = await db.many("SELECT id, owner FROM device WHERE owner IS NOT NULL");
+      for (const d of devs) {
+        const { c } = await db.one(`SELECT COUNT(*)::int AS c FROM detections WHERE "timestamp" >= $1 AND source != 'manual' AND device_id = $2`, [since, d.id]);
+        notify([d.owner], {
+          type: "summary",
+          title: "Daily detection summary",
+          message: c ? `${c} rat detection${c === 1 ? "" : "s"} in the last 24 hours. Open Analytics for details.` : "No rats were detected in the last 24 hours.",
+          link: "analytics",
+        });
+      }
+      logActivity({ username: "system", role: "system", action: "Daily summary", module: "Notifications", description: `Sent daily summaries to ${devs.length} device owner(s)` });
+    } catch (err) {
+      lastSummaryDate = null;
+      console.error("[daily-summary]", err.message);
+    }
+  }, 60000);
+
+  // Remind admin-created users whose temporary password expires within 24 hours.
+  setInterval(async () => {
+    try {
+      const rows = await db.many(
+        `SELECT username FROM accounts WHERE must_change_password = true AND temp_password_expires_at BETWEEN now() AND now() + interval '24 hours'
+           AND NOT EXISTS (SELECT 1 FROM notifications n WHERE n.recipient = accounts.username AND n.type = 'reminder' AND n.created_at > now() - interval '24 hours')`
+      );
+      for (const r of rows) {
+        notify(await adminUsernames(), { type: "reminder", title: "Temporary password expiring", message: `${r.username} has not signed in yet; their temporary password expires within 24 hours.`, link: "admin" });
+        await notify([r.username], { type: "reminder", title: "Temporary password expiring", message: "Sign in and set your own password before it expires.", link: "settings" });
+      }
+      // Housekeeping: drop email codes that expired more than a day ago.
+      await db.query("DELETE FROM email_tokens WHERE expires_at < now() - interval '1 day'");
+    } catch (err) {
+      console.error("[reminders]", err.message);
+    }
+  }, 15 * 60000);
 }
 
 function shutdown(signal) {
@@ -1070,6 +1642,8 @@ async function main() {
     console.warn("[storage] Bucket check failed:", err.message);
   }
   startBackgroundJobs();
+  startScheduledNotifications();
+  console.log(`[mail] provider: ${mailer.provider()}`);
   server.listen(PORT, () => console.log(`RatAvert backend listening on :${PORT}`));
 }
 main().catch((err) => {

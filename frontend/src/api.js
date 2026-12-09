@@ -46,6 +46,8 @@ async function request(path, { method = "GET", body, auth = true } = {}) {
   if (!res.ok) {
     const err = new Error((data && data.error) || `Request failed (${res.status})`);
     err.status = res.status;
+    err.code = data && data.code;
+    err.data = data;
     throw err;
   }
   return data;
@@ -54,7 +56,21 @@ async function request(path, { method = "GET", body, auth = true } = {}) {
 export const api = {
   login: (username, password) => request("/api/auth/login", { method: "POST", body: { username, password }, auth: false }),
   me: () => request("/api/me"),
+  logout: () => request("/api/auth/logout", { method: "POST" }),
   changePassword: (currentPassword, newPassword) => request("/api/auth/change-password", { method: "POST", body: { currentPassword, newPassword } }),
+  register: (body) => request("/api/auth/register", { method: "POST", body, auth: false }),
+  verifyEmail: (email, code) => request("/api/auth/verify-email", { method: "POST", body: { email, code }, auth: false }),
+  resendVerification: (email) => request("/api/auth/resend-verification", { method: "POST", body: { email }, auth: false }),
+  forgotPassword: (email) => request("/api/auth/forgot-password", { method: "POST", body: { email }, auth: false }),
+  resetPassword: (email, code, newPassword) => request("/api/auth/reset-password", { method: "POST", body: { email, code, newPassword }, auth: false }),
+
+  getNotifications: (limit = 30) => request(`/api/notifications?limit=${limit}`),
+  markNotification: (id, read) => request(`/api/notifications/${id}`, { method: "PATCH", body: { read } }),
+  markAllNotificationsRead: () => request("/api/notifications/read-all", { method: "POST" }),
+  getActivityLogs: (params = {}) => {
+    const clean = Object.fromEntries(Object.entries(params).filter(([, v]) => v !== "" && v != null));
+    return request(`/api/activity-logs?${new URLSearchParams(clean).toString()}`);
+  },
 
   getStatus: () => request("/api/status"),
   getSettings: () => request("/api/settings"),
@@ -81,7 +97,8 @@ export const api = {
   generateWeeklyReportNow: () => request("/api/admin/weekly-reports/generate", { method: "POST" }),
 
   getAccounts: () => request("/api/accounts"),
-  createAccount: (username, password, role, deviceCode) => request("/api/accounts", { method: "POST", body: { username, password, role, deviceCode } }),
+  createAccount: (username, email, role, deviceCode) => request("/api/accounts", { method: "POST", body: { username, email, role, deviceCode } }),
+  sendTempPassword: (username) => request(`/api/accounts/${encodeURIComponent(username)}/temp-password`, { method: "POST" }),
   patchAccount: (username, patch) => request(`/api/accounts/${encodeURIComponent(username)}`, { method: "PATCH", body: patch }),
   deleteAccount: (username, password) => request(`/api/accounts/${encodeURIComponent(username)}`, { method: "DELETE", body: { password } }),
 
@@ -89,7 +106,7 @@ export const api = {
 };
 
 // ── Real-time event stream ───────────────────────────────────────────────────
-// Emits: 'detection' | 'trigger_ack' | 'trigger_requested' | 'status' | 'settings' | 'accounts_changed' | 'pi_camera_test_result' | 'open' | 'close'
+// Emits: 'notification' | 'notifications_unread' | 'activity_log' | 'detection' | 'trigger_ack' | 'trigger_requested' | 'status' | 'settings' | 'accounts_changed' | 'pi_camera_test_result' | 'open' | 'close'
 export function connectEvents(onEvent) {
   let socket = null;
   let closedByUser = false;
