@@ -7,6 +7,9 @@ BSIT Capstone Project · Davao del Norte State College (DNSC), Institute of Comp
 - **Live system:** https://ratavert.me
 - **Backend API (health check):** https://ratavert-backend.onrender.com/api/health
 - **Project type:** Web-based system with an IoT edge device (Raspberry Pi 4 + ESP32-S3)
+- **System demo video:** https://ratavert.me/RatAvert_DemoVideo.mp4 (also embedded on the landing page)
+- **User manual (PDF):** https://ratavert.me/RatAvert_UserManual.pdf
+- **Version:** 1.0 (December 2026)
 
 ---
 
@@ -53,7 +56,7 @@ frontend/  React + Vite single-page web app (Vercel, ratavert.me)
    - Request a reset code by email; codes expire after 15 minutes and work once.
    - Success and error messages for every case; the account is not revealed if the email does not exist.
    - Resetting the password signs out all other sessions and sends a "password changed" confirmation email.
-5. **Branded email templates** — RatAvert name header with the green accent bar, black text, clear step-by-step instructions, responsive layout (`backend/mailer.js`).
+5. **Branded email templates** — official RatAvert logo mark (green dot) and system name in the header, green accent bar, clear step-by-step instructions, responsive layout (`backend/mailer.js`).
 6. **Activity logs and audit trail**
    - Automatically records: registration, email verification, login (success and failure), logout, password change/reset, account creation/update/deletion, settings changes, deterrent tests and results, rat detections, device online/offline, report generation and scheduled jobs.
    - Each record holds user, role, action, module, description, date and time, status and IP address.
@@ -61,7 +64,8 @@ frontend/  React + Vite single-page web app (Vercel, ratavert.me)
    - **Tamper-proof:** no API can edit or delete logs, and a database trigger rejects every `UPDATE`, `DELETE` and `TRUNCATE` on `activity_logs`.
 
 ### Project-specific modules
-- **Landing page** – project overview, sign in and registration.
+- **Landing page** – header with logo, system name and navigation menu; hero with tagline and a real dashboard screenshot; about (problem, purpose and objectives, intended users); system features with icons; application screenshots of user and admin modules (click to enlarge); embedded demo video; system requirements; access instructions with version information; user manual download; development team; footer with copyright, support and links. Responsive on desktop, tablet and phone.
+- **Registration, sign-in, email verification, forgot/reset password, first sign-in password change** – the account screens described above.
 - **Dashboard (user)** – detection status, rat count, photos saved, Pi status, trigger counts, 24-hour trigger frequency chart, deterrent distribution, recent activity.
 - **Triggers (user)** – arm/disarm Lights, Ultrasonic, Diffuser, Horn and Vibrate; manual test-fire with cooldown and live acknowledgement from the device.
 - **Activity (user)** – full event log and photo gallery of detections with a photo detail pop-up.
@@ -89,7 +93,11 @@ frontend/  React + Vite single-page web app (Vercel, ratavert.me)
 
 ## System requirements
 
-**To use the hosted system:** any current browser (Chrome, Edge, Firefox, Safari) on desktop, tablet or phone, and an internet connection.
+**To use the hosted system:**
+- Operating system: Windows 10 or 11, macOS 12 or later, Linux, Android 10 or later, iOS/iPadOS 15 or later
+- Browser: current Google Chrome, Microsoft Edge, Mozilla Firefox or Safari with JavaScript enabled
+- Hardware: any desktop, laptop, tablet or phone with at least 2 GB RAM and a 360 px or wider screen; nothing to install
+- A stable internet connection and a working email address
 
 **To run it locally:**
 - Node.js 20 or newer and npm
@@ -199,6 +207,17 @@ See [`pi/`](pi): copy the folder to the Pi and run `bash install.sh --device-key
 | Forgot / reset password | `/api/auth/forgot-password`, `/reset-password` | `ForgotPasswordPage` |
 | Branded email templates | `backend/mailer.js` | — |
 | Activity logs / audit trail | `logActivity()`, `/api/activity-logs`, trigger in `backend/migrations/001_final_requirements.sql` | `ActivityLogsPage` |
+
+## Documentation and submission files
+
+| File | Location |
+|---|---|
+| System user manual (PDF) | [`frontend/public/RatAvert_UserManual.pdf`](frontend/public/RatAvert_UserManual.pdf) · https://ratavert.me/RatAvert_UserManual.pdf |
+| System demo video (MP4) | [`frontend/public/RatAvert_DemoVideo.mp4`](frontend/public/RatAvert_DemoVideo.mp4) · https://ratavert.me/RatAvert_DemoVideo.mp4 |
+| Database schema | [`backend/schema.sql`](backend/schema.sql) and [`backend/migrations/`](backend/migrations) |
+| Environment templates | [`backend/.env.example`](backend/.env.example), [`frontend/.env.example`](frontend/.env.example) |
+
+Test accounts for evaluation (administrator and regular user) are provided to the evaluator with the LMS submission, not in this repository.
 
 ## Development team
 

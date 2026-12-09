@@ -111,6 +111,46 @@ const css = `
   .land-foot-brand { color:var(--dim); letter-spacing:2px; }
   .land-foot-copy  { color:var(--muted); }
   .land-foot-links { display:flex; gap:16px; }
+  .land-menu { display:flex; gap:18px; font-size:14px; }
+  .land-menu a, .land-link { color:var(--text); text-decoration:none; }
+  .land-menu a:hover, .land-link:hover { text-decoration:underline; }
+  .land-link { display:inline-block; margin-top:10px; font-size:14px; }
+  .land-brand { text-decoration:none; }
+  .land-burger { display:none; background:none; border:1px solid var(--border); border-radius:8px; padding:6px 10px; font-size:16px; color:var(--text); cursor:pointer; }
+  .hero-tag { font-size:clamp(16px,2.6vw,21px); font-weight:600; color:var(--text); max-width:640px; margin-top:-12px; }
+  .land-a0 { text-decoration:none; display:inline-flex; align-items:center; }
+  .hero-shot { width:min(1000px,94vw); border:1px solid var(--border); border-radius:12px; overflow:hidden; background:var(--surface); box-shadow:0 30px 80px rgba(0,0,0,.18); }
+  .hs-bar { display:flex; align-items:center; gap:6px; padding:8px 12px; border-bottom:1px solid var(--border); background:var(--panel); }
+  .hs-bar span { width:9px; height:9px; border-radius:50%; background:var(--muted); }
+  .hs-bar em { margin-left:10px; font-size:12px; color:var(--dim); font-style:normal; font-family:var(--font-mono); }
+  .hero-shot img { display:block; width:100%; height:auto; }
+  .shot-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:14px; }
+  .shot-card { text-align:left; background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:0; overflow:hidden; cursor:zoom-in; font:inherit; color:var(--text); }
+  .shot-card img { width:100%; height:150px; object-fit:cover; object-position:top left; display:block; border-bottom:1px solid var(--border); }
+  .shot-t { display:block; font-weight:700; font-size:14px; padding:10px 12px 2px; }
+  .shot-d { display:block; font-size:12.5px; color:var(--dim); padding:0 12px 12px; line-height:1.45; }
+  .shot-modal { max-width:min(1200px,96vw); max-height:94vh; overflow:auto; background:var(--surface); border-radius:12px; padding:12px; display:flex; flex-direction:column; gap:10px; align-items:flex-end; }
+  .shot-modal img { width:100%; height:auto; border-radius:6px; }
+  .shot-cap { align-self:flex-start; font-size:14px; color:var(--text); }
+  .demo-wrap { display:flex; flex-direction:column; align-items:flex-start; }
+  .demo-video { width:100%; max-width:1000px; border-radius:12px; border:1px solid var(--border); background:#000; }
+  .req-table { border:1px solid var(--border); border-radius:12px; overflow:hidden; background:var(--surface); }
+  .req-table > div { display:grid; grid-template-columns:240px 1fr; gap:16px; padding:12px 16px; border-bottom:1px solid var(--border); font-size:14px; }
+  .req-table > div:last-child { border-bottom:none; }
+  .req-table b { color:var(--text); } .req-table span { color:var(--text); }
+  .land-steps { margin:10px 0 0 18px; font-size:14px; line-height:1.6; color:var(--text); }
+  .land-foot-copy a { color:var(--text); }
+  @media (max-width: 1100px) {
+    .land-menu { display:none; position:absolute; top:100%; left:0; right:0; flex-direction:column; gap:0; background:var(--surface); border-bottom:1px solid var(--border); }
+    .land-menu.open { display:flex; }
+    .land-menu a { padding:12px 20px; border-top:1px solid var(--border); }
+    .land-burger { display:inline-block; }
+  }
+  @media (max-width: 640px) {
+    .req-table > div { grid-template-columns:1fr; gap:4px; }
+    .land-btns .theme-toggle { display:none; }
+    .land-foot-links { flex-wrap:wrap; }
+  }
   .land-foot-links a { color:var(--dim); text-decoration:none; }
   .land-foot-links a:hover { color:var(--tx-accent); }
   .land-sec { position:relative; z-index:5; max-width:1100px; margin:0 auto 48px; padding:0 40px; width:100%; }
@@ -821,99 +861,139 @@ function PasswordField({ value, onChange, placeholder, onKeyDown, className = "l
 
 // ── Landing ───────────────────────────────────────────────────────────────────
 function LandingPage({ onLogin, onRegister, theme, onToggleTheme }) {
-  const [tick, setTick] = useState(0);
-  useEffect(() => { const t = setInterval(() => setTick((v) => v + 1), 2000); return () => clearInterval(t); }, []);
-  const seq = ["LIGHTS", "ULTRASONIC", "DIFFUSER", "HORN", "VIBRATE"];
-  const ai = [2, 0, 4, 1, 3, 0, 2, 4, 1, 3][tick % 10];
+  const [shot, setShot] = useState(null);
+  const [navOpen, setNavOpen] = useState(false);
+  const NAV = [["about", "About"], ["features", "Features"], ["screenshots", "Screenshots"], ["demo", "Demo"], ["requirements", "Requirements"], ["get-started", "Get Started"], ["team", "Team"]];
+  const SHOTS = [
+    { src: "/screens/dashboard.jpg", t: "Dashboard", d: "User view: detection status, counters, 24-hour trigger chart, recent activity" },
+    { src: "/screens/notifications.jpg", t: "Real-time notifications", d: "User view: alerts arrive without refreshing; mark read or unread" },
+    { src: "/screens/triggers.jpg", t: "Triggers", d: "User view: arm or disarm each deterrent and test-fire it" },
+    { src: "/screens/activity-photos.jpg", t: "Detection photos", d: "User view: every detection photographed with time and confidence" },
+    { src: "/screens/analytics.jpg", t: "Analytics", d: "User view: detection frequency, confidence, deterrent distribution, CSV export" },
+    { src: "/screens/admin-panel.jpg", t: "Admin Panel", d: "Administrator view: accounts, temporary passwords, roles, status" },
+    { src: "/screens/activity-logs.jpg", t: "Activity Logs", d: "Administrator view: searchable, read-only audit trail" },
+    { src: "/screens/device-reports.jpg", t: "Device Reports", d: "Administrator view: weekly device report snapshots" },
+  ];
+  const FEATURES = [
+    { i: "🎯", t: "YOLOv8 Detection", d: "A YOLOv8n model trained on rat images runs real-time inference on the Raspberry Pi camera." },
+    { i: "🔊", t: "Multi-Sensory Deterrence", d: "Lights, 40 kHz ultrasonic sound, a peppermint diffuser, a horn, and vibration — no chemicals or poison." },
+    { i: "🔀", t: "Randomized Response", d: "Each detection fires a different deterrent from the last one, so rats cannot adapt to a pattern." },
+    { i: "📸", t: "Photo Capture", d: "Every detection is photographed and stored with its time and confidence score." },
+    { i: "🔔", t: "Real-Time Notifications", d: "Detections, device status, and account events appear instantly, with read and unread tracking." },
+    { i: "📊", t: "Reports & Analytics", d: "Detection trends, deterrence results, CSV exports, and weekly device reports." },
+    { i: "🔐", t: "Secure Accounts", d: "Email verification, temporary passwords for new accounts, and password reset by email." },
+    { i: "📝", t: "Audit Trail", d: "Every important action is logged with user, role, module, time, and status, and cannot be edited." },
+    { i: "🔗", t: "Device Pairing", d: "Link your Raspberry Pi to your account with its device code when you register." },
+  ];
   return (
     <div className="landing">
-      <div className="land-bg" /><div className="grid-ov" /><div className="scan-bar" />
+      <div className="land-bg" /><div className="grid-ov" />
       <nav className="land-nav">
-        <div className="land-brand"><span className="pdot" style={{ background: "var(--accent)" }} /> RATAVERT</div>
+        <a className="land-brand" href="#top"><span className="pdot" style={{ background: "var(--accent)" }} /> RATAVERT</a>
+        <div className={`land-menu ${navOpen ? "open" : ""}`}>
+          {NAV.map(([id, l]) => <a key={id} href={`#${id}`} onClick={() => setNavOpen(false)}>{l}</a>)}
+        </div>
         <div className="land-btns">
           <button className="theme-toggle" onClick={onToggleTheme}>{theme === "dark" ? "☀ Light" : "☾ Dark"}</button>
           <button className="lbtn lbtn-ghost" onClick={onLogin}>Sign In</button>
-          <button className="lbtn lbtn-ghost" onClick={onRegister}>Register</button>
-          <button className="lbtn lbtn-solid" onClick={onLogin}><span className="lb-long">Launch Dashboard</span><span className="lb-short">Launch</span> →</button>
+          <button className="lbtn lbtn-solid" onClick={onRegister}>Get Started</button>
+          <button className="land-burger" aria-label="Menu" onClick={() => setNavOpen((o) => !o)}>{navOpen ? "✕" : "☰"}</button>
         </div>
       </nav>
-      <section className="land-hero">
+
+      <section className="land-hero" id="top">
         <div className="eyebrow"><span className="pdot" />IoT · YOLOv8 · Raspberry Pi</div>
-        <h1 className="hero-title">Smart Rat<br /><span>Deterrence</span><br />System</h1>
-        <p className="hero-sub">Real-time detection + multi-sensory response. Lights, ultrasonic sound, a peppermint diffuser, a horn, and a vibration motor — with every detection captured on camera by your own Raspberry Pi.</p>
+        <h1 className="hero-title">RatAvert</h1>
+        <p className="hero-tag">An IoT-Powered Smart Rat Deterrence and Prevention System</p>
+        <p className="hero-sub">Detects rats in real time with a camera and AI, drives them away with a randomized, chemical-free deterrent, and shows every detection on your dashboard the moment it happens.</p>
         <div className="hero-cta">
-          <button className="cta-p" onClick={onLogin}>Open Dashboard</button>
+          <button className="cta-p" onClick={onRegister}>Open RatAvert — create a free account</button>
+          <a className="lbtn lbtn-ghost land-a0" href="#demo">▶ Watch the demo</a>
         </div>
-        <div className="hero-device">
-          <div className="hd-bar">
-            <span className="hd-ttl">RATAVERT LIVE MONITOR</span>
-            <div className="hd-dots">
-              <div className="hd-dot" style={{ background: "var(--red)" }} />
-              <div className="hd-dot" style={{ background: "var(--yellow)" }} />
-              <div className="hd-dot" style={{ background: "var(--accent)" }} />
-            </div>
-          </div>
-          <div className="hd-stats">
-            <div className="hd-stat"><div className="hd-sval" style={{ color: "var(--red)" }}>--</div><div className="hd-slbl">Rats Today</div></div>
-            <div className="hd-stat"><div className="hd-sval" style={{ color: "var(--tx-accent)" }}>--</div><div className="hd-slbl">Armed</div></div>
-            <div className="hd-stat"><div className="hd-sval" style={{ color: "var(--tx-accent)" }}>--</div><div className="hd-slbl">Sign in to view</div></div>
-          </div>
-          <div className="hd-seq">
-            {seq.map((s, i) => <div key={i} className={`hd-si ${i === ai ? "f" : ""}`}>{s}</div>)}
-          </div>
-        </div>
-      </section>
-      <section className="land-feats">
-        {[
-          { title: "YOLOv8 Detection", desc: "Computer vision model trained on rat images, running real-time inference on Raspberry Pi edge hardware." },
-          { title: "Multi-Sensory Response", desc: "Lights, ultrasonic sound, a peppermint diffuser, a horn, and vibration deter rats without chemicals, one at a time." },
-          { title: "Randomized Response", desc: "Each detection triggers a different deterrent from the last one, so rats cannot predict or adapt to the pattern." },
-          { title: "Photo Capture", desc: "Every detection saves a timestamped photo from the Pi camera, viewable anytime in Activity → Photos." },
-          { title: "Device Pairing", desc: "Link your Raspberry Pi to your account with its pairing code when you register — no manual code editing required." },
-          { title: "Reports & Analytics", desc: "Detection frequency, deterrence effectiveness, confidence distribution, and weekly device reports." },
-          { title: "Real-Time Notifications", desc: "Rat detections, device status, and account events appear instantly, with read and unread tracking." },
-          { title: "Secure Accounts", desc: "Email verification, password reset by email, and an audit trail of every important action." },
-        ].map((f, i) => (
-          <div className="feat" key={i} style={{ animationDelay: `${i * 0.08}s` }}>
-            <div className="feat-title">{f.title}</div>
-            <div className="feat-desc">{f.desc}</div>
-          </div>
-        ))}
-      </section>
-      <section className="land-sec" id="about">
-        <div className="land-sec-lbl">About the system</div>
-        <div className="land-about">
-          <div className="feat">
-            <div className="feat-title">The problem</div>
-            <div className="feat-desc">Rats spread leptospirosis and other zoonotic diseases and damage food and property. Traps and poisons need constant checking and pose risks to people, pets, and other animals.</div>
-          </div>
-          <div className="feat">
-            <div className="feat-title">Our solution</div>
-            <div className="feat-desc">A Raspberry Pi camera runs a YOLOv8n model to detect rats in real time, then an ESP32 unit fires a randomized, non-chemical deterrent. Every detection is photographed and reported to this web dashboard.</div>
-          </div>
-          <div className="feat">
-            <div className="feat-title">Intended users</div>
-            <div className="feat-desc">Households, stores, and food establishments in Davao del Norte that want chemical-free rat prevention, and administrators who manage accounts and monitor devices.</div>
-          </div>
+        <div className="hero-shot">
+          <div className="hs-bar"><span /><span /><span /><em>ratavert.me — Dashboard</em></div>
+          <img src="/screens/dashboard.jpg" alt="RatAvert dashboard screenshot" loading="eager" />
         </div>
       </section>
 
-      <section className="land-sec" id="resources">
-        <div className="land-sec-lbl">Get started</div>
+      <section className="land-sec" id="about">
+        <div className="land-sec-lbl">About the system</div>
+        <div className="land-about">
+          <div className="feat"><div className="feat-title">The problem</div>
+            <div className="feat-desc">Rats spread leptospirosis and other zoonotic diseases and damage food and property. Traps and poisons need constant checking and pose risks to people, pets, and other animals.</div></div>
+          <div className="feat"><div className="feat-title">Purpose and objectives</div>
+            <div className="feat-desc">To detect rats automatically within a 0.5–2 m range, respond with a deterrent in about two seconds, and record every detection and response so owners can see what happens and when.</div></div>
+          <div className="feat"><div className="feat-title">Intended users and beneficiaries</div>
+            <div className="feat-desc">Households, stores, and food establishments in Davao del Norte that want chemical-free rat prevention, and administrators who manage accounts and monitor devices.</div></div>
+        </div>
+      </section>
+
+      <section className="land-sec" id="features">
+        <div className="land-sec-lbl">System features</div>
+        <div className="land-about">
+          {FEATURES.map((f) => (
+            <div className="feat" key={f.t}><span className="feat-icon" aria-hidden="true">{f.i}</span><div className="feat-title">{f.t}</div><div className="feat-desc">{f.d}</div></div>
+          ))}
+        </div>
+      </section>
+
+      <section className="land-sec" id="screenshots">
+        <div className="land-sec-lbl">Application screenshots</div>
+        <div className="shot-grid">
+          {SHOTS.map((s) => (
+            <button className="shot-card" key={s.src} onClick={() => setShot(s)}>
+              <img src={s.src} alt={`${s.t} screenshot`} loading="lazy" />
+              <span className="shot-t">{s.t}</span><span className="shot-d">{s.d}</span>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className="land-sec" id="demo">
+        <div className="land-sec-lbl">System demo video</div>
+        <div className="demo-wrap">
+          <video className="demo-video" controls preload="metadata" poster="/screens/dashboard.jpg">
+            <source src="/RatAvert_DemoVideo.mp4" type="video/mp4" />
+          </video>
+          <a className="land-link" href="/RatAvert_DemoVideo.mp4" target="_blank" rel="noopener noreferrer">Open the video in a new tab ↗</a>
+        </div>
+      </section>
+
+      <section className="land-sec" id="requirements">
+        <div className="land-sec-lbl">System requirements</div>
+        <div className="req-table">
+          <div><b>Supported systems</b><span>Windows 10 or 11, macOS 12 or later, Linux, Android 10 or later, iOS/iPadOS 15 or later</span></div>
+          <div><b>Supported browsers</b><span>Current Google Chrome, Microsoft Edge, Mozilla Firefox, or Safari with JavaScript enabled</span></div>
+          <div><b>Hardware (to use the website)</b><span>Any desktop, laptop, tablet, or phone with at least 2 GB RAM and a 360 px or wider screen; no storage or installation needed</span></div>
+          <div><b>Internet</b><span>A stable connection; live updates use a secure WebSocket connection</span></div>
+          <div><b>Email</b><span>A working email address for verification codes and password resets</span></div>
+          <div><b>RatAvert device</b><span>Raspberry Pi 4 (8 GB) with 64-bit Raspberry Pi OS and camera, ESP32-S3 deterrent unit, Wi-Fi or Ethernet internet access</span></div>
+        </div>
+      </section>
+
+      <section className="land-sec" id="get-started">
+        <div className="land-sec-lbl">Access and installation</div>
         <div className="land-about">
           <div className="feat">
-            <div className="feat-title">Use it in your browser</div>
-            <div className="feat-desc">Works on Chrome, Edge, Firefox, and Safari on desktop, tablet, and phone. Only an internet connection is needed — nothing to install.</div>
-            <button className="cta-p" style={{ marginTop: 14 }} onClick={onRegister}>Create an account</button>
+            <div className="feat-title">Open RatAvert — Version 1.0 (December 2026)</div>
+            <div className="feat-desc">RatAvert runs in your browser, so there is nothing to download or install.</div>
+            <ol className="land-steps">
+              <li>Select <b>Get Started</b> and enter a username, email, and password.</li>
+              <li>Type the 6-digit code sent to your email to verify it.</li>
+              <li>You are signed in to your dashboard. Next time, select <b>Sign In</b>.</li>
+              <li>Optional: on a phone, use your browser's <b>Add to Home Screen</b> for one-tap access.</li>
+            </ol>
+            <button className="cta-p" onClick={onRegister} style={{ marginTop: 12 }}>Open RatAvert</button>
           </div>
           <div className="feat">
-            <div className="feat-title">User manual</div>
-            <div className="feat-desc">Step-by-step instructions for every feature, for users and administrators, with troubleshooting tips.</div>
-            <a className="lbtn lbtn-ghost land-a" href="/RatAvert_UserManual.pdf" target="_blank" rel="noopener noreferrer">Download PDF manual</a>
+            <div className="feat-title">User manual and guides</div>
+            <div className="feat-desc">Step-by-step instructions for users and administrators, plus troubleshooting for common issues.</div>
+            <a className="lbtn lbtn-ghost land-a" href="/RatAvert_UserManual.pdf" target="_blank" rel="noopener noreferrer">Download the user manual (PDF)</a>
+            <a className="land-link" href="https://github.com/Denn88/ratavert2026#installation-and-configuration" target="_blank" rel="noopener noreferrer">Installation and setup guide (GitHub) ↗</a>
           </div>
           <div className="feat">
             <div className="feat-title">Source code</div>
-            <div className="feat-desc">Frontend, backend, database schema, and Raspberry Pi client, with installation instructions.</div>
+            <div className="feat-desc">Frontend, backend, database schema, and Raspberry Pi client, with configuration instructions.</div>
             <a className="lbtn lbtn-ghost land-a" href="https://github.com/Denn88/ratavert2026" target="_blank" rel="noopener noreferrer">View on GitHub</a>
           </div>
         </div>
@@ -923,27 +1003,35 @@ function LandingPage({ onLogin, onRegister, theme, onToggleTheme }) {
         <div className="land-sec-lbl">Development team</div>
         <div className="land-about">
           {[
-            { n: "Vince Francis B. Quita", r: "Project Manager" },
-            { n: "Jamalee Qym Talento", r: "Programmer / Hardware Integration" },
-            { n: "Deniele Therese C. Lodovice", r: "Data Analyst" },
+            { n: "Vince Francis B. Quita", r: "Project Manager — plans and coordinates the project, documentation, and deployment" },
+            { n: "Jamalee Qym Talento", r: "Programmer / Hardware Integration — Raspberry Pi, ESP32, and deterrent hardware" },
+            { n: "Deniele Therese C. Lodovice", r: "Data Analyst — dataset, model evaluation, and reports" },
           ].map((m) => (
-            <div className="feat" key={m.n}>
-              <div className="feat-title">{m.n}</div>
-              <div className="feat-desc">{m.r}</div>
-            </div>
+            <div className="feat" key={m.n}><div className="feat-title">{m.n}</div><div className="feat-desc">{m.r}</div></div>
           ))}
         </div>
-        <div className="land-inst">BSIT Capstone · Institute of Computing · Davao del Norte State College, New Visayas, Panabo City</div>
+        <div className="land-inst">Bachelor of Science in Information Technology · Institute of Computing · Davao del Norte State College, New Visayas, Panabo City</div>
       </section>
 
       <footer className="land-foot">
-        <div className="land-foot-brand">RATAVERT · DNSC · BSIT 2026</div>
+        <div className="land-foot-brand"><span className="pdot" style={{ background: "var(--accent)", marginRight: 8 }} />RATAVERT · DNSC · BSIT 2026</div>
         <div className="land-foot-links">
-          <a href="#about">About</a><a href="#resources">Manual</a><a href="#team">Team</a>
+          {NAV.map(([id, l]) => <a key={id} href={`#${id}`}>{l}</a>)}
+          <a href="/RatAvert_UserManual.pdf" target="_blank" rel="noopener noreferrer">Manual</a>
           <a href="https://github.com/Denn88/ratavert2026" target="_blank" rel="noopener noreferrer">GitHub</a>
         </div>
-        <div className="land-foot-copy">© 2026 RatAvert · Quita · Talento · Lodovice · Support: contact your RatAvert administrator</div>
+        <div className="land-foot-copy">© 2026 RatAvert. All rights reserved. · Support: <a href="https://github.com/Denn88/ratavert2026/issues" target="_blank" rel="noopener noreferrer">report an issue on GitHub</a> or contact your RatAvert administrator</div>
       </footer>
+
+      {shot && (
+        <div className="modal-back" onClick={() => setShot(null)}>
+          <div className="shot-modal" onClick={(e) => e.stopPropagation()}>
+            <img src={shot.src} alt={`${shot.t} screenshot`} />
+            <div className="shot-cap"><b>{shot.t}</b> — {shot.d}</div>
+            <button className="deact-btn" onClick={() => setShot(null)}>Close</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -1493,7 +1581,7 @@ function DeviceReportsPage() {
       <div className="lcard">
         <div className="lhdr" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <span style={{ fontFamily: "var(--font-mono)", fontSize: "11px", letterSpacing: "1.5px", textTransform: "uppercase", color: "var(--dim)" }}>{range === "weekly" ? "Weekly Device Reports" : "Monthly Device Reports"}</span>
-          {range === "weekly" && <button className="dr-btn" onClick={generateNow} disabled={generating}>{generating ? "Generating…" : "+ Generate now (test)"}</button>}
+          {range === "weekly" && <button className="dr-btn" onClick={generateNow} disabled={generating}>{generating ? "Generating…" : "+ Generate now"}</button>}
         </div>
         {range === "weekly" ? (
           <table className="ltable">

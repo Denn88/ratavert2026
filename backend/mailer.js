@@ -21,7 +21,7 @@ function provider() {
 const esc = (s) =>
   String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
-// One branded, responsive layout for every email: system name header,
+// One branded, responsive layout for every email: RatAvert logo mark (green dot) + system name header,
 // green accent, a highlighted box for the code or credentials, and a footer.
 function layout({ heading, intro, highlight, highlightLabel, steps = [], note, buttonText, buttonUrl }) {
   const stepsHtml = steps.length
@@ -47,7 +47,10 @@ function layout({ heading, intro, highlight, highlightLabel, steps = [], note, b
     <tr><td align="center">
       <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background:#ffffff;border-radius:14px;overflow:hidden;font-family:Arial,Helvetica,sans-serif;">
         <tr><td style="background:#ffffff;padding:22px 24px 18px;">
-          <div style="font-family:'Courier New',monospace;font-size:20px;font-weight:bold;letter-spacing:3px;color:#000000;">RATAVERT</div>
+          <table role="presentation" cellspacing="0" cellpadding="0"><tr>
+            <td style="width:14px;height:14px;background:#10B981;border-radius:7px;font-size:0;line-height:0;">&nbsp;</td>
+            <td style="padding-left:10px;font-family:'Courier New',monospace;font-size:20px;font-weight:bold;letter-spacing:3px;color:#000000;">RATAVERT</td>
+          </tr></table>
           <div style="font-size:12px;color:#000000;">IoT-Powered Smart Rat Deterrence and Prevention System</div>
         </td></tr>
         <tr><td style="height:4px;background:#10B981;"></td></tr>
