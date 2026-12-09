@@ -697,8 +697,6 @@ const css = `
     .an-grid    { grid-template-columns:1fr; }
   }
   /* ── Final-requirements additions: auth, notifications, audit log ── */
-  .land-logo { width:30px; height:30px; border-radius:50%; }
-  .hero-logo { width:96px; height:96px; border-radius:50%; margin-bottom:18px; box-shadow:0 8px 30px rgba(0,0,0,.35); }
   .login-ok { padding:10px 12px; border-radius:8px; margin-bottom:16px; font-size:13px;
     background:rgba(16,185,129,.1); border:1px solid rgba(16,185,129,.35); color:var(--tx-accent); }
   .auth-info { font-size:14px; line-height:1.55; color:var(--text); margin-bottom:16px; }
@@ -831,7 +829,7 @@ function LandingPage({ onLogin, onRegister, theme, onToggleTheme }) {
     <div className="landing">
       <div className="land-bg" /><div className="grid-ov" /><div className="scan-bar" />
       <nav className="land-nav">
-        <div className="land-brand"><img src="/logo.png" alt="RatAvert logo" className="land-logo" /> RATAVERT</div>
+        <div className="land-brand"><span className="pdot" style={{ background: "var(--accent)" }} /> RATAVERT</div>
         <div className="land-btns">
           <button className="theme-toggle" onClick={onToggleTheme}>{theme === "dark" ? "☀ Light" : "☾ Dark"}</button>
           <button className="lbtn lbtn-ghost" onClick={onLogin}>Sign In</button>
@@ -840,7 +838,6 @@ function LandingPage({ onLogin, onRegister, theme, onToggleTheme }) {
         </div>
       </nav>
       <section className="land-hero">
-        <img src="/logo.png" alt="RatAvert logo" className="hero-logo" />
         <div className="eyebrow"><span className="pdot" />IoT · YOLOv8 · Raspberry Pi</div>
         <h1 className="hero-title">Smart Rat<br /><span>Deterrence</span><br />System</h1>
         <p className="hero-sub">Real-time detection + multi-sensory response. Lights, ultrasonic sound, a peppermint diffuser, a horn, and a vibration motor — with every detection captured on camera by your own Raspberry Pi.</p>
@@ -2527,7 +2524,7 @@ export default function App() {
         setUnread((u) => u + 1);
         try {
           if (typeof Notification !== "undefined" && Notification.permission === "granted" && document.visibilityState !== "visible") {
-            new Notification(n.title, { body: n.message, tag: `n-${n.id}`, icon: "/logo.png" });
+            new Notification(n.title, { body: n.message, tag: `n-${n.id}` });
           }
         } catch { /* desktop alerts are optional */ }
       } else if (evt.type === "notifications_unread") {
