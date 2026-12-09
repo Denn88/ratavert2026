@@ -53,7 +53,7 @@ frontend/  React + Vite single-page web app (Vercel, ratavert.me)
    - Request a reset code by email; codes expire after 15 minutes and work once.
    - Success and error messages for every case; the account is not revealed if the email does not exist.
    - Resetting the password signs out all other sessions and sends a "password changed" confirmation email.
-5. **Branded email templates** — RatAvert logo, name and green colour scheme, clear step-by-step instructions, responsive layout (`backend/mailer.js`).
+5. **Branded email templates** — RatAvert name header with the green accent bar, black text, clear step-by-step instructions, responsive layout (`backend/mailer.js`).
 6. **Activity logs and audit trail**
    - Automatically records: registration, email verification, login (success and failure), logout, password change/reset, account creation/update/deletion, settings changes, deterrent tests and results, rat detections, device online/offline, report generation and scheduled jobs.
    - Each record holds user, role, action, module, description, date and time, status and IP address.
@@ -133,7 +133,7 @@ Backend (`backend/.env`):
 | `DATABASE_SSL` | no | `false` only for a local Postgres without TLS |
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_BUCKET` | yes | Photo storage (secret key, backend only) |
 | `CORS_ORIGIN` | yes in production | Allowed frontend origins, comma-separated, no trailing slash (e.g. `https://ratavert.me,https://ratavert2026.vercel.app`) |
-| `APP_URL` | yes | Public website address used in email links and the email logo |
+| `APP_URL` | yes | Public website address used in email links |
 | `BREVO_API_KEY` **or** `RESEND_API_KEY` | for real email | Email provider key |
 | `MAIL_FROM_EMAIL`, `MAIL_FROM_NAME` | for real email | Sender (must be a verified sender in Brevo / verified domain in Resend) |
 | `SEED_ADMIN_USERNAME`, `SEED_ADMIN_PASSWORD`, `SEED_ADMIN_EMAIL` | first run | First admin, created only when `accounts` is empty |

@@ -10,7 +10,7 @@ const css = `
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   :root {
     --bg:#050F0A; --surface:#0A1A10; --panel:#0F2418; --border:#163320;
-    --muted:#1F4D2E; --text:#D4F5DC; --dim:#5A9E6F; --accent:#10B981;
+    --muted:#5E6661; --text:#F1F3F2; --dim:#A7ADA9; --accent:#10B981; --tx-accent:#FFFFFF;
     --bright:#34D399; --green2:#6EE7B7; --red:#F87171; --orange:#FB923C;
     --yellow:#FCD34D; --teal:#2DD4BF; --lime:#A3E635;
     --font-mono:'Space Mono',monospace; --font-body:'DM Sans',sans-serif;
@@ -18,7 +18,7 @@ const css = `
   /* ── LIGHT THEME — background goes light, every text token darkened for contrast ── */
   body[data-theme="light"] {
     --bg:#F6FAF7; --surface:#FFFFFF; --panel:#EEF4F0; --border:#D3E2D8;
-    --muted:#9DB6A8; --text:#0C2116; --dim:#3E5F4B; --accent:#059669;
+    --muted:#9A9A9A; --text:#000000; --dim:#3D3D3D; --accent:#059669; --tx-accent:#000000;
     --bright:#047857; --green2:#0D9488; --red:#DC2626; --orange:#C2410C;
     --yellow:#A16207; --teal:#0F766E; --lime:#4D7C0F;
   }
@@ -53,29 +53,29 @@ const css = `
     padding:20px 40px; border-bottom:1px solid rgba(22,51,32,.6);
     background:rgba(5,15,10,.8); backdrop-filter:blur(10px); }
   body[data-theme="light"] .land-nav { background:rgba(255,255,255,.85); }
-  .land-brand { font-family:var(--font-mono); font-size:16px; font-weight:700; color:var(--accent);
+  .land-brand { font-family:var(--font-mono); font-size:16px; font-weight:700; color:var(--tx-accent);
     letter-spacing:4px; display:flex; align-items:center; gap:10px; }
   .land-btns { display:flex; gap:8px; align-items:center; }
   .lbtn { padding:9px 20px; border-radius:8px; font-size:14px; font-weight:600;
     cursor:pointer; transition:all .2s; font-family:var(--font-body); border:1px solid; }
   .lbtn-ghost { background:transparent; border-color:var(--border); color:var(--dim); }
-  .lbtn-ghost:hover { border-color:var(--accent); color:var(--accent); background:rgba(16,185,129,.05); }
-  .lbtn-solid { background:var(--accent); border-color:var(--accent); color:var(--bg); }
+  .lbtn-ghost:hover { border-color:var(--accent); color:var(--tx-accent); background:rgba(16,185,129,.05); }
+  .lbtn-solid { background:var(--accent); border-color:var(--accent); color:#000; }
   .lbtn-solid:hover { background:var(--bright); }
   .land-hero { position:relative; z-index:5; flex:1; display:flex; flex-direction:column;
     align-items:center; justify-content:center; text-align:center; padding:80px 24px 60px; gap:28px; }
   .eyebrow { display:inline-flex; align-items:center; gap:8px; padding:5px 16px; border-radius:20px;
     background:rgba(16,185,129,.08); border:1px solid rgba(16,185,129,.2);
     font-family:var(--font-mono); font-size:11px; letter-spacing:2.5px;
-    color:var(--accent); text-transform:uppercase; animation:fadeUp .6s ease both; }
+    color:var(--tx-accent); text-transform:uppercase; animation:fadeUp .6s ease both; }
   .hero-title { font-size:clamp(42px,8vw,80px); font-weight:700; line-height:1.05;
     letter-spacing:-2px; color:var(--text); animation:fadeUp .7s .1s ease both; }
-  .hero-title span { color:var(--accent); }
+  .hero-title span { color:var(--tx-accent); }
   .hero-sub { font-size:clamp(14px,2.5vw,17px); color:var(--dim); max-width:520px;
     line-height:1.7; animation:fadeUp .7s .2s ease both; }
   .hero-cta { display:flex; gap:12px; flex-wrap:wrap; justify-content:center; animation:fadeUp .7s .3s ease both; }
   .cta-p { padding:14px 32px; border-radius:9px; font-size:15px; font-weight:700;
-    background:var(--accent); border:none; color:var(--bg); cursor:pointer; transition:all .2s;
+    background:var(--accent); border:none; color:#000; cursor:pointer; transition:all .2s;
     font-family:var(--font-body); box-shadow:0 0 30px rgba(16,185,129,.25); }
   .cta-p:hover { background:var(--bright); transform:translateY(-2px); box-shadow:0 0 40px rgba(16,185,129,.4); }
   .hero-device { width:min(480px,90vw); background:var(--surface); border:1px solid var(--border);
@@ -93,7 +93,7 @@ const css = `
   .hd-slbl { font-size:10px; color:var(--dim); margin-top:3px; }
   .hd-seq  { display:flex; gap:6px; justify-content:center; flex-wrap:wrap; }
   .hd-si   { padding:5px 12px; border-radius:5px; font-size:11px; font-family:var(--font-mono); border:1px solid var(--border); color:var(--dim); }
-  .hd-si.a { background:rgba(16,185,129,.15); color:var(--accent); border-color:var(--accent); }
+  .hd-si.a { background:rgba(16,185,129,.15); color:var(--tx-accent); border-color:var(--accent); }
   .hd-si.f { background:rgba(248,113,113,.15); color:var(--red); border-color:var(--red); animation:flash .5s infinite; }
   .land-feats { position:relative; z-index:5; display:grid;
     grid-template-columns:repeat(auto-fit,minmax(240px,1fr));
@@ -112,9 +112,9 @@ const css = `
   .land-foot-copy  { color:var(--muted); }
   .land-foot-links { display:flex; gap:16px; }
   .land-foot-links a { color:var(--dim); text-decoration:none; }
-  .land-foot-links a:hover { color:var(--accent); }
+  .land-foot-links a:hover { color:var(--tx-accent); }
   .land-sec { position:relative; z-index:5; max-width:1100px; margin:0 auto 48px; padding:0 40px; width:100%; }
-  .land-sec-lbl { font-family:var(--font-mono); font-size:12px; letter-spacing:2px; text-transform:uppercase; color:var(--accent); margin-bottom:14px; }
+  .land-sec-lbl { font-family:var(--font-mono); font-size:12px; letter-spacing:2px; text-transform:uppercase; color:var(--tx-accent); margin-bottom:14px; }
   .land-about { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:16px; }
   .land-a { display:inline-block; margin-top:14px; text-decoration:none; }
   .land-inst { margin-top:14px; font-size:13px; color:var(--dim); }
@@ -131,7 +131,7 @@ const css = `
   .login-card::before { content:''; position:absolute; top:0; left:0; right:0; height:2px;
     border-radius:16px 16px 0 0; background:linear-gradient(90deg,transparent,var(--accent),transparent); }
   .login-brand { display:flex; align-items:center; gap:10px; margin-bottom:8px;
-    font-family:var(--font-mono); font-size:17px; font-weight:700; color:var(--accent); letter-spacing:3px; }
+    font-family:var(--font-mono); font-size:17px; font-weight:700; color:var(--tx-accent); letter-spacing:3px; }
   .login-sub  { font-size:13px; color:var(--dim); margin-bottom:28px; font-family:var(--font-mono); }
   .login-field { margin-bottom:16px; }
   .login-lbl  { display:block; font-size:11px; letter-spacing:1.5px; text-transform:uppercase;
@@ -147,7 +147,7 @@ const css = `
     border-radius:7px; padding:10px 14px; margin-bottom:16px;
     font-size:13px; color:var(--red); font-family:var(--font-mono); animation:fadeIn .3s ease; }
   .login-btn  { width:100%; padding:13px; border-radius:8px;
-    background:var(--accent); border:none; color:var(--bg);
+    background:var(--accent); border:none; color:#000;
     font-size:15px; font-weight:700; font-family:var(--font-body);
     cursor:pointer; transition:all .2s; margin-top:6px;
     display:flex; align-items:center; justify-content:center; gap:8px; }
@@ -156,12 +156,12 @@ const css = `
   .login-hint { background:rgba(16,185,129,.06); border:1px solid rgba(16,185,129,.15);
     border-radius:7px; padding:10px 14px; margin-top:14px;
     font-size:12px; color:var(--dim); font-family:var(--font-mono); line-height:1.8; }
-  .login-hint span { color:var(--accent); }
+  .login-hint span { color:var(--tx-accent); }
   .login-back { display:flex; align-items:center; gap:6px; margin-top:24px;
     font-size:13px; color:var(--muted); font-family:var(--font-mono);
     cursor:pointer; transition:color .2s; justify-content:center;
     background:none; border:none; }
-  .login-back:hover { color:var(--accent); }
+  .login-back:hover { color:var(--tx-accent); }
   .spin { width:16px; height:16px; border:2px solid rgba(5,15,10,.3);
     border-top-color:var(--bg); border-radius:50%; animation:spin .7s linear infinite; }
 
@@ -171,14 +171,14 @@ const css = `
   .pwd-eye { position:absolute; right:8px; top:50%; transform:translateY(-50%);
     background:none; border:none; padding:6px; cursor:pointer; color:var(--dim);
     display:flex; align-items:center; justify-content:center; border-radius:6px; transition:color .15s; }
-  .pwd-eye:hover { color:var(--accent); }
+  .pwd-eye:hover { color:var(--tx-accent); }
   .pwd-eye svg { width:16px; height:16px; }
 
   /* ─── THEME TOGGLE ── */
   .theme-toggle { display:flex; align-items:center; gap:6px; padding:6px 12px; border-radius:20px;
     background:var(--panel); border:1px solid var(--border); cursor:pointer;
     font-family:var(--font-mono); font-size:12px; color:var(--dim); transition:all .15s; }
-  .theme-toggle:hover { border-color:var(--accent); color:var(--accent); }
+  .theme-toggle:hover { border-color:var(--accent); color:var(--tx-accent); }
 
   /* ─── NAVBAR ── */
   .navbar { height:56px;
@@ -188,16 +188,16 @@ const css = `
     position:sticky; top:0; z-index:100; flex-shrink:0;
     box-shadow:0 2px 20px rgba(16,185,129,.08); }
   .nav-brand { font-family:var(--font-mono); font-size:15px; font-weight:700;
-    color:var(--accent); letter-spacing:3px;
+    color:var(--tx-accent); letter-spacing:3px;
     display:flex; align-items:center; gap:10px; margin-right:16px; flex-shrink:0; }
   .brand-dot { width:10px; height:10px; border-radius:50%; background:var(--accent);
     animation:pulse 2s infinite; box-shadow:0 0 12px var(--accent); }
   .nav-right { display:flex; align-items:center; gap:6px; margin-left:auto; flex-shrink:0; }
   .nb { padding:4px 10px; border-radius:6px; font-size:11px; font-weight:600;
     font-family:var(--font-mono); white-space:nowrap; }
-  .nb-live  { background:rgba(16,185,129,.12); color:var(--accent); border:1px solid rgba(16,185,129,.3); }
+  .nb-live  { background:rgba(16,185,129,.12); color:var(--tx-accent); border:1px solid rgba(16,185,129,.3); }
   .nb-rat   { background:rgba(248,113,113,.12); color:var(--red);    border:1px solid rgba(248,113,113,.3); }
-  .nb-rpi   { background:rgba(52,211,153,.12);  color:var(--bright); border:1px solid rgba(52,211,153,.3); }
+  .nb-rpi   { background:rgba(52,211,153,.12);  color:var(--tx-accent); border:1px solid rgba(52,211,153,.3); }
   .notif-wrap { position:relative; }
   .notif-btn { cursor:pointer; display:flex; align-items:center; gap:7px; }
   .notif-dot { background:var(--red); color:#fff; border-radius:9px; padding:0 6px; font-size:10px; line-height:16px; }
@@ -212,10 +212,10 @@ const css = `
   .notif-title { font-size:13px; font-weight:700; color:var(--red); }
   .notif-meta { font-size:12px; color:var(--dim); margin-top:3px; font-family:var(--font-mono); }
   .notif-empty { padding:24px 14px; text-align:center; color:var(--dim); font-size:13px; }
-  .nb-admin { background:rgba(16,185,129,.12);  color:var(--accent); border:1px solid rgba(16,185,129,.3); }
-  .nb-user  { background:rgba(45,212,191,.12);  color:var(--teal);   border:1px solid rgba(45,212,191,.3); }
+  .nb-admin { background:rgba(16,185,129,.12);  color:var(--tx-accent); border:1px solid rgba(16,185,129,.3); }
+  .nb-user  { background:rgba(45,212,191,.12);  color:var(--tx-accent);   border:1px solid rgba(45,212,191,.3); }
   .nb-off   { background:rgba(90,158,111,.1);   color:var(--dim);    border:1px solid var(--border); }
-  .nav-time { font-family:var(--font-mono); font-size:13px; color:var(--accent); }
+  .nav-time { font-family:var(--font-mono); font-size:13px; color:var(--tx-accent); }
   .nav-user { display:flex; align-items:center; gap:7px; padding:5px 10px; border-radius:6px;
     background:var(--panel); border:1px solid var(--border);
     font-size:12px; font-family:var(--font-mono); color:var(--dim); }
@@ -237,12 +237,12 @@ const css = `
   .sb-section { padding:0 10px; margin-bottom:4px; }
   .sb-label { font-size:10px; letter-spacing:2.5px; color:var(--muted); text-transform:uppercase;
     padding:8px 8px 4px; font-family:var(--font-mono); display:flex; align-items:center; gap:6px; }
-  .sb-label.admin-lbl { color:var(--accent); }
+  .sb-label.admin-lbl { color:var(--tx-accent); }
   .sb-item { display:flex; align-items:center; gap:9px; padding:9px 10px; border-radius:7px;
     cursor:pointer; font-size:14px; font-weight:500; color:var(--dim); transition:all .18s;
     margin-bottom:1px; border:1px solid transparent; }
   .sb-item:hover { background:var(--panel); color:var(--text); }
-  .sb-item.active { background:rgba(16,185,129,.1); color:var(--accent);
+  .sb-item.active { background:rgba(16,185,129,.1); color:var(--tx-accent);
     border-color:rgba(16,185,129,.2); box-shadow:inset 3px 0 0 var(--accent); }
   .sb-icon { font-size:16px; width:20px; text-align:center; }
   .sb-divider { height:1px; background:var(--border); margin:8px 10px; }
@@ -252,7 +252,7 @@ const css = `
   .admin-panel-bar { display:flex; align-items:center; justify-content:space-between; gap:14px;
     flex-wrap:wrap; margin-bottom:18px; padding:12px 16px; border-radius:10px;
     background:rgba(16,185,129,.05); border:1px solid rgba(16,185,129,.18); }
-  .admin-panel-lbl { font-family:var(--font-mono); font-size:12px; letter-spacing:2px; color:var(--accent);
+  .admin-panel-lbl { font-family:var(--font-mono); font-size:12px; letter-spacing:2px; color:var(--tx-accent);
     display:flex; align-items:center; gap:8px; text-transform:uppercase; }
   .admin-panel-sub { color:var(--dim); letter-spacing:0.5px; text-transform:none; font-size:12px; }
   .admin-panel-tabs { display:flex; gap:8px; flex-wrap:wrap; }
@@ -260,12 +260,12 @@ const css = `
     border:1px solid var(--border); background:var(--panel); color:var(--dim);
     font-size:13px; font-weight:600; font-family:var(--font-body); cursor:pointer; transition:all .18s; }
   .admin-tab:hover { border-color:var(--muted); color:var(--text); }
-  .admin-tab.active { background:rgba(16,185,129,.14); border-color:var(--accent); color:var(--accent);
+  .admin-tab.active { background:rgba(16,185,129,.14); border-color:var(--accent); color:var(--tx-accent);
     box-shadow:0 0 0 1px rgba(16,185,129,.25) inset; }
   .rpi-panel { margin:8px 10px; border-radius:8px; background:rgba(16,185,129,.06);
     border:1px solid rgba(16,185,129,.2); padding:11px; }
   .rpi-panel.offline { background:rgba(248,113,113,.05); border-color:rgba(248,113,113,.2); }
-  .rpi-lbl  { font-size:10px; font-family:var(--font-mono); color:var(--accent); letter-spacing:2px; margin-bottom:5px; }
+  .rpi-lbl  { font-size:10px; font-family:var(--font-mono); color:var(--tx-accent); letter-spacing:2px; margin-bottom:5px; }
   .rpi-stat { font-size:12px; font-family:var(--font-mono); display:flex; align-items:center; gap:6px; }
   .rpi-ip   { font-size:11px; color:var(--dim); margin-top:4px; font-family:var(--font-mono); }
   .det-panel { margin:6px 10px 0; border-radius:8px; background:rgba(248,113,113,.05);
@@ -290,7 +290,7 @@ const css = `
   .seq-row  { display:flex; gap:5px; flex-wrap:wrap; }
   .ss { padding:3px 8px; border-radius:4px; font-size:11px; font-family:var(--font-mono);
     border:1px solid; transition:all .3s; }
-  .ss.done { background:rgba(16,185,129,.15); color:var(--accent); border-color:var(--accent); }
+  .ss.done { background:rgba(16,185,129,.15); color:var(--tx-accent); border-color:var(--accent); }
   .ss.now  { background:rgba(248,113,113,.18); color:var(--red); border-color:var(--red); animation:flash .5s infinite; }
   .ss.wait { color:var(--muted); border-color:var(--muted); }
   .ss.last-now { background:rgba(251,146,60,.18); color:var(--orange); border-color:var(--orange); animation:flash .4s infinite; }
@@ -337,9 +337,9 @@ const css = `
   .mc-sub { font-size:12px; color:var(--dim); margin-top:7px; }
   .badge { display:inline-flex; align-items:center; gap:3px; font-size:11px;
     padding:2px 7px; border-radius:4px; font-family:var(--font-mono); }
-  .bg { background:rgba(16,185,129,.12); color:var(--accent); }
+  .bg { background:rgba(16,185,129,.12); color:var(--tx-accent); }
   .br { background:rgba(248,113,113,.12); color:var(--red); }
-  .bt { background:rgba(45,212,191,.12);  color:var(--teal); }
+  .bt { background:rgba(45,212,191,.12);  color:var(--tx-accent); }
 
   /* CHARTS */
   .charts-row { display:grid; grid-template-columns:1fr 260px; gap:12px; margin-bottom:16px; }
@@ -364,7 +364,7 @@ const css = `
   .chip { display:inline-flex; align-items:center; gap:3px; font-size:10px;
     padding:2px 7px; border-radius:10px; font-family:var(--font-mono); margin-bottom:8px; }
   .chip-auto { background:rgba(251,146,60,.1); color:var(--orange); border:1px solid rgba(251,146,60,.2); }
-  .chip-rpi  { background:rgba(45,212,191,.1); color:var(--teal);   border:1px solid rgba(45,212,191,.2); }
+  .chip-rpi  { background:rgba(45,212,191,.1); color:var(--tx-accent);   border:1px solid rgba(45,212,191,.2); }
   .trow { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
   .tlbl { font-size:12px; color:var(--dim); }
   .tog { width:35px; height:18px; border-radius:9px; border:1px solid var(--muted);
@@ -378,18 +378,18 @@ const css = `
     background:transparent; color:var(--dim); font-size:12px; cursor:pointer;
     font-family:var(--font-mono); transition:all .15s; }
   .tbtn:hover { background:var(--panel); color:var(--text); }
-  .tbtn.ac  { border-color:var(--accent); color:var(--accent); }
+  .tbtn.ac  { border-color:var(--accent); color:var(--tx-accent); }
   .tbtn.ac:hover { background:rgba(16,185,129,.1); }
   .tbtn.rd  { border-color:var(--red); color:var(--red); }
   .tbtn.rd:hover { background:rgba(248,113,113,.1); }
-  .tbtn.now { background:rgba(16,185,129,.18); color:var(--accent); border-color:var(--accent); animation:flash .4s infinite; }
+  .tbtn.now { background:rgba(16,185,129,.18); color:var(--tx-accent); border-color:var(--accent); animation:flash .4s infinite; }
   .tlast { font-size:11px; color:var(--dim); font-family:var(--font-mono); margin-top:7px; }
 
   /* TABS (Activity: Log / Photos) */
   .tabbar { display:flex; gap:6px; margin-bottom:14px; }
   .tabbtn { padding:8px 18px; border-radius:8px; border:1px solid var(--border); background:var(--surface);
     color:var(--dim); font-size:14px; font-weight:600; cursor:pointer; transition:all .15s; display:flex; align-items:center; gap:6px; }
-  .tabbtn.active { background:rgba(16,185,129,.1); color:var(--accent); border-color:rgba(16,185,129,.3); }
+  .tabbtn.active { background:rgba(16,185,129,.1); color:var(--tx-accent); border-color:rgba(16,185,129,.3); }
   .tabbtn:hover:not(.active) { background:var(--panel); color:var(--text); }
 
   /* LOG */
@@ -413,14 +413,14 @@ const css = `
   .ts { font-family:var(--font-mono); font-size:11px; color:var(--dim); }
   .tbadge { display:inline-flex; align-items:center; gap:4px; padding:2px 7px; border-radius:4px;
     font-size:11px; font-family:var(--font-mono); font-weight:700; }
-  .tbl  { background:rgba(16,185,129,.1);  color:var(--accent); }
+  .tbl  { background:rgba(16,185,129,.1);  color:var(--tx-accent); }
   .tba  { background:rgba(252,211,77,.1);  color:var(--yellow); }
-  .tbp  { background:rgba(110,231,183,.1); color:var(--green2); }
+  .tbp  { background:rgba(110,231,183,.1); color:var(--tx-accent); }
   .tblr { background:rgba(248,113,113,.1); color:var(--red); }
   .tbv  { background:rgba(167,139,250,.1); color:#A78BFA; }
   .tbd  { background:rgba(251,146,60,.1);  color:var(--orange); }
   .tbc  { background:rgba(56,189,248,.1);  color:#38BDF8; }
-  .sok  { color:var(--accent); font-size:11px; font-family:var(--font-mono); }
+  .sok  { color:var(--tx-accent); font-size:11px; font-family:var(--font-mono); }
   .sfail{ color:var(--red);    font-size:11px; font-family:var(--font-mono); }
   .spending{ color:var(--yellow); font-size:11px; font-family:var(--font-mono); }
   .new-r td { animation:fadeIn .4s ease; }
@@ -428,10 +428,10 @@ const css = `
   .lst-r td { background:rgba(251,146,60,.025); }
   .pgbtn { padding:3px 9px; border-radius:4px; border:1px solid var(--border);
     background:transparent; color:var(--dim); font-family:var(--font-mono); font-size:11px; cursor:pointer; }
-  .pgbtn.on { background:var(--accent); color:var(--bg); border-color:var(--accent); }
+  .pgbtn.on { background:var(--accent); color:#000; border-color:var(--accent); }
   .photo-link-btn { background:transparent; border:1px solid var(--border); color:var(--dim);
     padding:3px 9px; border-radius:4px; font-family:var(--font-mono); font-size:10px; cursor:pointer; }
-  .photo-link-btn:hover { border-color:var(--teal); color:var(--teal); }
+  .photo-link-btn:hover { border-color:var(--teal); color:var(--tx-accent); }
 
   /* GALLERY */
   .gallery-toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px; flex-wrap:wrap; }
@@ -453,7 +453,7 @@ const css = `
   .pm-row { display:grid; grid-template-columns:auto auto auto 1fr; gap:6px 12px; align-items:center; padding:10px 0; border-bottom:1px solid var(--border); font-size:12px; }
   .pm-row .pm-d { grid-column:1 / -1; color:var(--dim); }
   .pm-foot { margin-top:auto; display:flex; justify-content:flex-end; padding-top:8px; }
-  .pm-btn { background:transparent; border:1px solid var(--accent); color:var(--accent); border-radius:6px; padding:8px 16px; font-family:var(--font-mono); font-size:12px; cursor:pointer; }
+  .pm-btn { background:transparent; border:1px solid var(--accent); color:var(--tx-accent); border-radius:6px; padding:8px 16px; font-family:var(--font-mono); font-size:12px; cursor:pointer; }
   .pm-btn:hover { background:rgba(16,185,129,.1); }
   @media (max-width:760px) { .pm-box { grid-template-columns:1fr; } }
   .gallery-thumb { width:100%; aspect-ratio:4/3; display:block; background:var(--panel); object-fit:cover; }
@@ -474,7 +474,7 @@ const css = `
   .input-iot:disabled { opacity:.5; cursor:not-allowed; }
   .iot-btn { padding:9px 18px; border-radius:6px; border:1px solid; font-family:var(--font-body);
     font-weight:600; font-size:14px; cursor:pointer; transition:all .15s; }
-  .iot-btn.prim { border-color:var(--accent); color:var(--accent); background:rgba(16,185,129,.08); }
+  .iot-btn.prim { border-color:var(--accent); color:var(--tx-accent); background:rgba(16,185,129,.08); }
   .iot-btn.prim:hover { background:rgba(16,185,129,.18); }
   .iot-btn.ghost { border-color:var(--border); color:var(--dim); background:transparent; }
   .iot-btn.ghost:hover { border-color:var(--red); color:var(--red); }
@@ -483,22 +483,22 @@ const css = `
     background:rgba(252,211,77,.08); border:1px solid rgba(252,211,77,.25); color:var(--yellow);
     font-size:14px; margin-bottom:14px; }
   .owner-pill { display:inline-flex; align-items:center; gap:6px; padding:6px 14px; border-radius:6px;
-    background:rgba(16,185,129,.08); border:1px solid rgba(16,185,129,.25); color:var(--accent);
+    background:rgba(16,185,129,.08); border:1px solid rgba(16,185,129,.25); color:var(--tx-accent);
     font-family:var(--font-mono); font-size:13px; }
   .setup-wizard { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:14px; }
   .setup-step { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:16px; position:relative; }
   .setup-step.done { border-color:rgba(16,185,129,.35); background:rgba(16,185,129,.03); }
   .setup-step-num { width:24px; height:24px; border-radius:50%; background:var(--panel); border:1px solid var(--border);
     display:flex; align-items:center; justify-content:center; font-family:var(--font-mono); font-weight:700; font-size:12px; color:var(--dim); margin-bottom:8px; }
-  .setup-step.done .setup-step-num { background:var(--accent); border-color:var(--accent); color:var(--bg); }
+  .setup-step.done .setup-step-num { background:var(--accent); border-color:var(--accent); color:#000; }
   .setup-step-title { font-size:13px; font-weight:700; margin-bottom:4px; }
   .setup-step-desc { font-size:11px; color:var(--dim); line-height:1.5; }
   .command-box { background:var(--panel); border:1px solid var(--border); border-radius:8px;
-    padding:14px 16px; font-family:var(--font-mono); font-size:13px; color:var(--accent);
+    padding:14px 16px; font-family:var(--font-mono); font-size:13px; color:var(--tx-accent);
     display:flex; align-items:center; justify-content:space-between; gap:10px; overflow-x:auto; }
   .copy-btn { flex-shrink:0; padding:5px 12px; border-radius:5px; background:transparent;
     border:1px solid var(--border); color:var(--dim); cursor:pointer; font-family:var(--font-mono); font-size:11px; }
-  .copy-btn:hover { border-color:var(--accent); color:var(--accent); }
+  .copy-btn:hover { border-color:var(--accent); color:var(--tx-accent); }
   .pin-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-top:4px; }
   .pin-item { background:var(--panel); border-radius:7px; padding:12px;
     border:1px solid var(--border); text-align:center; }
@@ -534,14 +534,14 @@ const css = `
   .af-sel { padding:8px 11px; border-radius:6px; border:1px solid var(--border); background:var(--panel);
     color:var(--text); font-size:14px; outline:none; cursor:pointer; }
   .af-btn { padding:9px 20px; border-radius:6px; border:1px solid var(--accent); background:rgba(16,185,129,.1);
-    color:var(--accent); font-weight:600; font-size:14px; cursor:pointer; transition:all .15s; }
+    color:var(--tx-accent); font-weight:600; font-size:14px; cursor:pointer; transition:all .15s; }
   .af-btn:hover { background:rgba(16,185,129,.2); }
   .acct-list { display:flex; flex-direction:column; gap:10px; }
   .acct-row { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:16px 18px;
     display:flex; align-items:center; gap:16px; flex-wrap:wrap; transition:all .15s; }
   .acct-row.inactive { opacity:.55; }
   .acct-avatar { width:38px; height:38px; border-radius:50%; background:rgba(16,185,129,.12);
-    display:flex; align-items:center; justify-content:center; font-weight:700; color:var(--accent); flex-shrink:0; }
+    display:flex; align-items:center; justify-content:center; font-weight:700; color:var(--tx-accent); flex-shrink:0; }
   .acct-info { flex:1; min-width:140px; }
   .acct-name { font-size:15px; font-weight:700; display:flex; align-items:center; gap:8px; }
   .acct-meta { font-size:12px; color:var(--dim); font-family:var(--font-mono); margin-top:2px; }
@@ -551,13 +551,13 @@ const css = `
   .role-sel { padding:5px 9px; border-radius:5px; border:1px solid var(--border); background:var(--panel);
     color:var(--text); font-size:12px; font-family:var(--font-mono); cursor:pointer; }
   .status-pill { font-size:11px; font-family:var(--font-mono); padding:3px 9px; border-radius:10px; font-weight:700; }
-  .status-pill.active { background:rgba(16,185,129,.12); color:var(--accent); }
+  .status-pill.active { background:rgba(16,185,129,.12); color:var(--tx-accent); }
   .status-pill.inactive { background:rgba(248,113,113,.12); color:var(--red); }
   .deact-btn { padding:6px 12px; border-radius:5px; border:1px solid var(--border); background:transparent;
     color:var(--dim); font-size:12px; cursor:pointer; font-family:var(--font-mono); }
   .deact-btn:hover { border-color:var(--red); color:var(--red); }
   .react-btn { padding:6px 12px; border-radius:5px; border:1px solid var(--accent); background:rgba(16,185,129,.08);
-    color:var(--accent); font-size:12px; cursor:pointer; font-family:var(--font-mono); }
+    color:var(--tx-accent); font-size:12px; cursor:pointer; font-family:var(--font-mono); }
   .react-btn:hover { background:rgba(16,185,129,.16); }
    .del-btn { padding:6px 12px; border-radius:5px; border:1px solid var(--red); background:transparent;
     color:var(--red); font-size:12px; cursor:pointer; font-family:var(--font-mono); }
@@ -590,7 +590,7 @@ const css = `
   .eff-legend { display:flex; gap:16px; font-size:12px; color:var(--dim); flex-wrap:wrap; }
   .eff-legend b { color:var(--text); }
   .export-btn { padding:9px 18px; border-radius:6px; border:1px solid var(--accent); background:rgba(16,185,129,.1);
-    color:var(--accent); font-weight:600; font-size:14px; cursor:pointer; transition:all .15s; display:flex; align-items:center; gap:8px; }
+    color:var(--tx-accent); font-weight:600; font-size:14px; cursor:pointer; transition:all .15s; display:flex; align-items:center; gap:8px; }
   .export-btn:hover { background:rgba(16,185,129,.2); }
 
   /* DAILY REPORT — card summary + weekly bar chart + horizontal distributions */
@@ -599,7 +599,7 @@ const css = `
   .ds-val { font-family:var(--font-mono); font-size:33px; font-weight:700; line-height:1; }
   .ds-lbl { font-size:13px; color:var(--dim); margin-top:8px; }
   .ds-trend { font-size:12px; margin-top:9px; font-family:var(--font-mono); }
-  .ds-trend.up { color:var(--accent); }
+  .ds-trend.up { color:var(--tx-accent); }
   .ds-trend.down { color:var(--red); }
   .ds-trend.flat { color:var(--dim); }
   .week-row { display:grid; grid-template-columns:1.4fr 1fr; gap:12px; margin-bottom:16px; }
@@ -619,15 +619,15 @@ const css = `
   .dr-tabs { display:flex; gap:6px; margin-bottom:14px; }
   .dr-tab { padding:8px 18px; border-radius:8px; border:1px solid var(--border); background:var(--surface);
     color:var(--dim); font-size:14px; font-weight:600; cursor:pointer; transition:all .15s; }
-  .dr-tab.active { background:rgba(16,185,129,.1); color:var(--accent); border-color:rgba(16,185,129,.3); }
+  .dr-tab.active { background:rgba(16,185,129,.1); color:var(--tx-accent); border-color:rgba(16,185,129,.3); }
   .dr-tab:hover:not(.active) { background:var(--panel); color:var(--text); }
   .dr-btn { padding:8px 16px; border-radius:8px; border:1px solid var(--border); background:var(--panel);
     color:var(--dim); font-size:13px; font-weight:600; cursor:pointer; transition:all .15s; font-family:var(--font-body); }
-  .dr-btn:hover:not(:disabled) { border-color:var(--accent); color:var(--accent); background:rgba(16,185,129,.08); }
+  .dr-btn:hover:not(:disabled) { border-color:var(--accent); color:var(--tx-accent); background:rgba(16,185,129,.08); }
   .dr-btn:disabled { opacity:.5; cursor:not-allowed; }
 
   .nav-burger { display:none; width:36px; height:36px; margin-right:10px; border-radius:6px; flex-shrink:0;
-    background:var(--panel); border:1px solid var(--border); color:var(--accent); font-size:18px; cursor:pointer; }
+    background:var(--panel); border:1px solid var(--border); color:var(--tx-accent); font-size:18px; cursor:pointer; }
   .notif-ico { display:none; }
   .sb-backdrop { display:none; }
   @media (max-width:900px) {
@@ -697,20 +697,21 @@ const css = `
     .an-grid    { grid-template-columns:1fr; }
   }
   /* ── Final-requirements additions: auth, notifications, audit log ── */
-  .auth-logo { width:30px; height:30px; border-radius:50%; }
+  .land-logo { width:30px; height:30px; border-radius:50%; }
+  .hero-logo { width:96px; height:96px; border-radius:50%; margin-bottom:18px; box-shadow:0 8px 30px rgba(0,0,0,.35); }
   .login-ok { padding:10px 12px; border-radius:8px; margin-bottom:16px; font-size:13px;
-    background:rgba(16,185,129,.1); border:1px solid rgba(16,185,129,.35); color:var(--accent); }
+    background:rgba(16,185,129,.1); border:1px solid rgba(16,185,129,.35); color:var(--tx-accent); }
   .auth-info { font-size:14px; line-height:1.55; color:var(--text); margin-bottom:16px; }
   .auth-row-end { display:flex; justify-content:flex-end; margin:-6px 0 14px; }
-  .auth-link { background:none; border:none; color:var(--accent); cursor:pointer; font:inherit; font-size:13px; padding:0; text-decoration:underline; }
+  .auth-link { background:none; border:none; color:var(--tx-accent); cursor:pointer; font:inherit; font-size:13px; padding:0; text-decoration:underline; }
   .auth-link:disabled { color:var(--dim); cursor:default; text-decoration:none; }
   .auth-alt { margin-top:16px; text-align:center; font-size:13px; color:var(--dim); }
   .code-in { font-family:var(--font-mono); font-size:22px; letter-spacing:8px; text-align:center; }
   .notif-panel { width:380px; max-height:480px; }
   .notif-hdr { display:flex; justify-content:space-between; align-items:center; gap:8px; position:sticky; top:0; background:var(--surface); z-index:1; }
   .notif-tabs button { background:none; border:1px solid var(--border); color:var(--dim); border-radius:5px; padding:2px 8px; margin-left:4px; cursor:pointer; font-family:var(--font-mono); font-size:10px; }
-  .notif-tabs button.on { border-color:var(--accent); color:var(--accent); }
-  .notif-readall { display:block; width:100%; text-align:left; padding:8px 14px; background:none; border:none; border-bottom:1px solid var(--border); color:var(--accent); cursor:pointer; font-size:12px; font-family:var(--font-mono); }
+  .notif-tabs button.on { border-color:var(--accent); color:var(--tx-accent); }
+  .notif-readall { display:block; width:100%; text-align:left; padding:8px 14px; background:none; border:none; border-bottom:1px solid var(--border); color:var(--tx-accent); cursor:pointer; font-size:12px; font-family:var(--font-mono); }
   .notif-item { display:flex; gap:8px; align-items:flex-start; cursor:default; }
   .notif-item.unread { background:rgba(16,185,129,.06); }
   .notif-item.read .notif-title { color:var(--dim); font-weight:600; }
@@ -720,16 +721,16 @@ const css = `
   .notif-msg { font-size:13px; color:var(--text); margin-top:3px; line-height:1.4; }
   .unread-dot { display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--accent); margin-right:6px; vertical-align:middle; }
   .notif-toggle { flex-shrink:0; background:none; border:1px solid var(--border); color:var(--dim); border-radius:5px; padding:3px 7px; font-size:10px; font-family:var(--font-mono); cursor:pointer; }
-  .notif-toggle:hover { border-color:var(--accent); color:var(--accent); }
+  .notif-toggle:hover { border-color:var(--accent); color:var(--tx-accent); }
   .acct-note { font-size:12px; color:var(--dim); margin:-6px 0 14px; }
   .acct-result { position:relative; padding:12px 36px 12px 14px; margin-bottom:14px; border-radius:8px; font-size:13px; line-height:1.5;
     background:rgba(16,185,129,.08); border:1px solid rgba(16,185,129,.35); color:var(--text); }
   .acct-result.warn { background:rgba(251,146,60,.08); border-color:rgba(251,146,60,.4); }
   .acct-result-x { position:absolute; top:8px; right:10px; background:none; border:none; color:var(--dim); cursor:pointer; }
-  .temp-pw { font-family:var(--font-mono); background:var(--panel); padding:2px 6px; border-radius:4px; color:var(--accent); }
+  .temp-pw { font-family:var(--font-mono); background:var(--panel); padding:2px 6px; border-radius:4px; color:var(--tx-accent); }
   .mini-pill { display:inline-block; margin-left:6px; font-size:9px; letter-spacing:1px; padding:1px 6px; border-radius:4px; font-family:var(--font-mono); }
   .mini-pill.warn { color:var(--orange); border:1px solid var(--orange); }
-  .acct-mini-btn { margin-left:8px; background:none; border:none; color:var(--accent); cursor:pointer; font-size:11px; text-decoration:underline; }
+  .acct-mini-btn { margin-left:8px; background:none; border:none; color:var(--tx-accent); cursor:pointer; font-size:11px; text-decoration:underline; }
   .log-filters { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:14px; }
   .lf-q { flex:1 1 260px; }
   .lf-date { display:flex; align-items:center; gap:6px; font-size:11px; color:var(--dim); font-family:var(--font-mono); }
@@ -738,9 +739,9 @@ const css = `
   .audit-table th, .audit-table td { padding-left:12px; }
   .role-chip, .st-chip { font-family:var(--font-mono); font-size:10px; letter-spacing:1px; padding:2px 7px; border-radius:4px; border:1px solid var(--border); text-transform:uppercase; white-space:nowrap; }
   .rc-admin { color:var(--yellow); border-color:var(--yellow); }
-  .rc-user { color:var(--teal); border-color:var(--teal); }
-  .rc-device { color:var(--accent); border-color:var(--accent); }
-  .st-success { color:var(--accent); border-color:var(--accent); }
+  .rc-user { color:var(--tx-accent); border-color:var(--teal); }
+  .rc-device { color:var(--tx-accent); border-color:var(--accent); }
+  .st-success { color:var(--tx-accent); border-color:var(--accent); }
   .st-failed { color:var(--red); border-color:var(--red); }
   .st-warning, .st-pending { color:var(--orange); border-color:var(--orange); }
   .log-pager { display:flex; align-items:center; justify-content:flex-end; gap:10px; margin-top:12px; font-size:12px; color:var(--dim); font-family:var(--font-mono); }
@@ -830,7 +831,7 @@ function LandingPage({ onLogin, onRegister, theme, onToggleTheme }) {
     <div className="landing">
       <div className="land-bg" /><div className="grid-ov" /><div className="scan-bar" />
       <nav className="land-nav">
-        <div className="land-brand"><span className="pdot" style={{ background: "var(--accent)" }} /> RATAVERT</div>
+        <div className="land-brand"><img src="/logo.png" alt="RatAvert logo" className="land-logo" /> RATAVERT</div>
         <div className="land-btns">
           <button className="theme-toggle" onClick={onToggleTheme}>{theme === "dark" ? "☀ Light" : "☾ Dark"}</button>
           <button className="lbtn lbtn-ghost" onClick={onLogin}>Sign In</button>
@@ -839,6 +840,7 @@ function LandingPage({ onLogin, onRegister, theme, onToggleTheme }) {
         </div>
       </nav>
       <section className="land-hero">
+        <img src="/logo.png" alt="RatAvert logo" className="hero-logo" />
         <div className="eyebrow"><span className="pdot" />IoT · YOLOv8 · Raspberry Pi</div>
         <h1 className="hero-title">Smart Rat<br /><span>Deterrence</span><br />System</h1>
         <p className="hero-sub">Real-time detection + multi-sensory response. Lights, ultrasonic sound, a peppermint diffuser, a horn, and a vibration motor — with every detection captured on camera by your own Raspberry Pi.</p>
@@ -856,8 +858,8 @@ function LandingPage({ onLogin, onRegister, theme, onToggleTheme }) {
           </div>
           <div className="hd-stats">
             <div className="hd-stat"><div className="hd-sval" style={{ color: "var(--red)" }}>--</div><div className="hd-slbl">Rats Today</div></div>
-            <div className="hd-stat"><div className="hd-sval" style={{ color: "var(--accent)" }}>--</div><div className="hd-slbl">Armed</div></div>
-            <div className="hd-stat"><div className="hd-sval" style={{ color: "var(--teal)" }}>--</div><div className="hd-slbl">Sign in to view</div></div>
+            <div className="hd-stat"><div className="hd-sval" style={{ color: "var(--tx-accent)" }}>--</div><div className="hd-slbl">Armed</div></div>
+            <div className="hd-stat"><div className="hd-sval" style={{ color: "var(--tx-accent)" }}>--</div><div className="hd-slbl">Sign in to view</div></div>
           </div>
           <div className="hd-seq">
             {seq.map((s, i) => <div key={i} className={`hd-si ${i === ai ? "f" : ""}`}>{s}</div>)}
@@ -956,7 +958,7 @@ function AuthFrame({ theme, onToggleTheme, subtitle, children }) {
       <div className="login-bg" /><div className="grid-ov" style={{ opacity: 0.4 }} />
       <button className="theme-toggle" style={{ position: "absolute", top: 24, right: 24, zIndex: 6 }} onClick={onToggleTheme}>{theme === "dark" ? "☀ Light" : "☾ Dark"}</button>
       <div className="login-card">
-        <div className="login-brand"><img src="/logo.png" alt="" className="auth-logo" />RATAVERT</div>
+        <div className="login-brand"><span className="pdot" style={{ background: "var(--accent)" }} />RATAVERT</div>
         <div className="login-sub">{subtitle}</div>
         {children}
       </div>
@@ -1424,11 +1426,11 @@ function DeviceReportsPage() {
 
       <div className="status-bar">
         {[
-          { label: "Report Type", val: range === "weekly" ? "WEEKLY" : "MONTHLY", color: "var(--accent)", sub: range === "weekly" ? "7-day snapshots" : "grouped by month" },
+          { label: "Report Type", val: range === "weekly" ? "WEEKLY" : "MONTHLY", color: "var(--tx-accent)", sub: range === "weekly" ? "7-day snapshots" : "grouped by month" },
           { label: "Total Detections", val: totalDetections, color: "var(--red)", sub: "across all periods" },
           { label: "Avg / Report", val: avgPerReport, color: "var(--orange)", sub: "detections" },
-          { label: "Devices", val: uniqueDevices, color: "var(--teal)", sub: "reporting accounts" },
-          { label: "Last Generated", val: lastGenerated ? new Date(lastGenerated).toLocaleTimeString("en-US", { timeZone: APP_TZ, hour: "numeric", minute: "2-digit", hour12: true }) : "--:--", color: "var(--accent)", sub: lastGenerated ? new Date(lastGenerated).toLocaleDateString() : "no reports yet" },
+          { label: "Devices", val: uniqueDevices, color: "var(--tx-accent)", sub: "reporting accounts" },
+          { label: "Last Generated", val: lastGenerated ? new Date(lastGenerated).toLocaleTimeString("en-US", { timeZone: APP_TZ, hour: "numeric", minute: "2-digit", hour12: true }) : "--:--", color: "var(--tx-accent)", sub: lastGenerated ? new Date(lastGenerated).toLocaleDateString() : "no reports yet" },
         ].map((s, i) => (
           <div key={i}><div className="si-label">{s.label}</div>
             <div className="si-val" style={{ color: s.color }}>{s.val}</div>
@@ -1439,7 +1441,7 @@ function DeviceReportsPage() {
       <div className="metrics">
         {[
           { cls: "mc1", label: "Reports", val: totalReports, sub: <span className="badge bg">stored snapshots</span> },
-          { cls: "mc2", label: "Latest Period", val: latestPeriod, sub: <span style={{ color: "var(--teal)" }}>detections</span> },
+          { cls: "mc2", label: "Latest Period", val: latestPeriod, sub: <span style={{ color: "var(--tx-accent)" }}>detections</span> },
           { cls: "mc3", label: "Peak Period", val: peakPeriod, sub: "most detections in one period" },
           { cls: "mc4", label: "Accounts", val: accountRows.length, sub: <span className="badge br">with a device</span> },
         ].map((m, i) => (
@@ -1544,9 +1546,9 @@ function Dashboard({ logs, chartData, enabled, counts, ratCount, detecting, rpiC
         {[
                     { label: "Detection",     val: !rpiConnected ? "INACTIVE" : detecting ? "SCANNING" : "STANDBY",   color: detecting && rpiConnected ? "var(--red)" : "var(--dim)",     sub: !rpiConnected ? "Pi offline" : detecting ? "Sensors active" : "Paused" },
           { label: "Rats Detected", val: ratCount,                                    color: "var(--red)",                                 sub: "total events" },
-          { label: "Photos Saved",  val: photoCount,                                  color: "var(--teal)",                                sub: "see Activity" },
-          { label: "Raspberry Pi",  val: rpiConnected ? "ONLINE" : "OFFLINE",   color: rpiConnected ? "var(--accent)" : "var(--red)",sub: rpiConnected ? "Reporting in" : "Not connected" },
-          { label: "Last Update",  val: new Date().toLocaleTimeString("en-US", { timeZone: APP_TZ, hour: "numeric", minute: "2-digit", hour12: true }), color: "var(--accent)", sub: "real-time" },
+          { label: "Photos Saved",  val: photoCount,                                  color: "var(--tx-accent)",                                sub: "see Activity" },
+          { label: "Raspberry Pi",  val: rpiConnected ? "ONLINE" : "OFFLINE",   color: rpiConnected ? "var(--tx-accent)" : "var(--red)",sub: rpiConnected ? "Reporting in" : "Not connected" },
+          { label: "Last Update",  val: new Date().toLocaleTimeString("en-US", { timeZone: APP_TZ, hour: "numeric", minute: "2-digit", hour12: true }), color: "var(--tx-accent)", sub: "real-time" },
         ].map((s, i) => (
           <div key={i}><div className="si-label">{s.label}</div>
             <div className="si-val" style={{ color: s.color }}>{s.val}</div>
@@ -1556,7 +1558,7 @@ function Dashboard({ logs, chartData, enabled, counts, ratCount, detecting, rpiC
       <div className="metrics">
         {[
           { cls: "mc1", label: "Triggers Today", val: today, sub: <span className="badge bg">all sources</span> },
-          { cls: "mc2", label: "Armed Devices",  val: Object.values(enabled).filter(Boolean).length, sub: <span style={{ color: "var(--teal)" }}>of 5</span> },
+          { cls: "mc2", label: "Armed Devices",  val: Object.values(enabled).filter(Boolean).length, sub: <span style={{ color: "var(--tx-accent)" }}>of 5</span> },
           { cls: "mc3", label: "Last Trigger",   val: lastTs ? lastTs.tsStr : "--:--", sm: true, sub: lastTs ? (lastTs.isRat ? "Rat detected" : `${TYPE_META[lastTs.type]?.label || ""}`) : "—" },
           { cls: "mc4", label: "Rats Detected",  val: ratCount, sub: <span className="badge br">confirmed</span> },
         ].map((m, i) => (
@@ -1617,7 +1619,7 @@ function Triggers({ enabled, setEnabled, logs, onFire, firingKey, rpiConnected, 
   return (
     <>
       <div style={{ marginBottom: "16px", padding: "12px 16px", background: "rgba(16,185,129,.06)", border: "1px solid rgba(16,185,129,.18)", borderRadius: "8px" }}>
-        <div style={{ fontFamily: "var(--font-mono)", fontSize: "11px", color: "var(--accent)", marginBottom: "3px", letterSpacing: "1px" }}>AUTOMATIC RESPONSE</div>
+        <div style={{ fontFamily: "var(--font-mono)", fontSize: "11px", color: "var(--tx-accent)", marginBottom: "3px", letterSpacing: "1px" }}>AUTOMATIC RESPONSE</div>
         <div style={{ fontSize: "13px", color: "var(--dim)" }}>When the Pi confirms a rat, it picks one deterrent (Lights, Ultrasonic, Diffuser, Horn or Vibrate), a different one each time. You can also test-fire any armed deterrent manually — the Pi is the one that actually performs the action and acknowledges it back here.</div>
       </div>
       {!rpiConnected && (
@@ -1677,7 +1679,7 @@ function ActivityLogTable({ logs, onViewPhoto }) {
   return (
     <div className="lcard">
       <div className="lhdr">
-        <span style={{ fontFamily: "var(--font-mono)", fontSize: "11px", letterSpacing: "1.5px", textTransform: "uppercase", color: "var(--dim)" }}>Activity Log <span style={{ color: "var(--accent)", marginLeft: 6 }}>{filtered.length}</span></span>
+        <span style={{ fontFamily: "var(--font-mono)", fontSize: "11px", letterSpacing: "1.5px", textTransform: "uppercase", color: "var(--dim)" }}>Activity Log <span style={{ color: "var(--tx-accent)", marginLeft: 6 }}>{filtered.length}</span></span>
         <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center" }}>
           <input className="lsearch" placeholder="Search…" value={search} onChange={(e) => { setSearch(e.target.value); setPg(0); }} />
           <div className="lfilters">
@@ -1764,7 +1766,7 @@ function PhotoGallery({ photos, onOpen }) {
   return (
     <>
       <div className="gallery-toolbar">
-        <span style={{ fontFamily: "var(--font-mono)", fontSize: "11px", letterSpacing: "1.5px", textTransform: "uppercase", color: "var(--dim)" }}>Captured Photos <span style={{ color: "var(--accent)", marginLeft: 6 }}>{photos.length}</span></span>
+        <span style={{ fontFamily: "var(--font-mono)", fontSize: "11px", letterSpacing: "1.5px", textTransform: "uppercase", color: "var(--dim)" }}>Captured Photos <span style={{ color: "var(--tx-accent)", marginLeft: 6 }}>{photos.length}</span></span>
       </div>
       {photos.length === 0 ? (
         <div className="gallery-empty">No photos captured yet.<br />Photos are saved automatically whenever the Pi detects a rat.</div>
@@ -1780,7 +1782,7 @@ function PhotoGallery({ photos, onOpen }) {
                 {p.url ? <img className="gallery-thumb" src={api.photoUrl(p.url)} alt="Captured detection" /> : <div className="gallery-thumb" />}
                 <div className="gallery-meta">
                   <div className="gallery-time">{p.dateStr} {p.tsStr}</div>
-                  <div className="gallery-type" style={{ color: m.color }}>{label}</div>
+                  <div className="gallery-type" style={{ color: "var(--tx-accent)" }}>{label}</div>
                 </div>
               </div>
             );
@@ -1872,7 +1874,7 @@ function AccountsPage({ accounts, loading, currentUser, onCreate, onSetRole, onT
   return (
     <>
       <div className="acct-toolbar">
-        <span style={{ fontFamily: "var(--font-mono)", fontSize: "11px", letterSpacing: "1.5px", textTransform: "uppercase", color: "var(--dim)" }}>Accounts <span style={{ color: "var(--accent)", marginLeft: 6 }}>{accounts.length}</span></span>
+        <span style={{ fontFamily: "var(--font-mono)", fontSize: "11px", letterSpacing: "1.5px", textTransform: "uppercase", color: "var(--dim)" }}>Accounts <span style={{ color: "var(--tx-accent)", marginLeft: 6 }}>{accounts.length}</span></span>
       </div>
 
       <div className="acct-add-form">
@@ -2085,9 +2087,9 @@ function AnalyticsPage({ logs, chartData, counts, ratCount }) {
 
       <div className="an-grid">
         <div className="an-stat"><div className="an-stat-lbl">Total Detections</div><div className="an-stat-val" style={{ color: "var(--orange)" }}>{ratCount}</div><div className="an-stat-sub">All-time events</div></div>
-        <div className="an-stat"><div className="an-stat-lbl">Avg Confidence</div><div className="an-stat-val" style={{ color: "var(--teal)" }}>{Math.round(avgConf * 100)}%</div><div className="an-stat-sub">Per detection</div></div>
-        <div className="an-stat"><div className="an-stat-lbl">Deterrences Fired</div><div className="an-stat-val" style={{ color: "var(--accent)" }}>{counts.lights + counts.audio + counts.pepper + counts.last + counts.vibrate}</div><div className="an-stat-sub">Total actuations</div></div>
-        <div className="an-stat"><div className="an-stat-lbl">Detections Today</div><div className="an-stat-val" style={{ color: "var(--accent)" }}>{detectionsToday}</div><div className="an-stat-sub">Since midnight</div></div>
+        <div className="an-stat"><div className="an-stat-lbl">Avg Confidence</div><div className="an-stat-val" style={{ color: "var(--tx-accent)" }}>{Math.round(avgConf * 100)}%</div><div className="an-stat-sub">Per detection</div></div>
+        <div className="an-stat"><div className="an-stat-lbl">Deterrences Fired</div><div className="an-stat-val" style={{ color: "var(--tx-accent)" }}>{counts.lights + counts.audio + counts.pepper + counts.last + counts.vibrate}</div><div className="an-stat-sub">Total actuations</div></div>
+        <div className="an-stat"><div className="an-stat-lbl">Detections Today</div><div className="an-stat-val" style={{ color: "var(--tx-accent)" }}>{detectionsToday}</div><div className="an-stat-sub">Since midnight</div></div>
       </div>
 
       <div className="an-row">
@@ -2116,7 +2118,7 @@ function AnalyticsPage({ logs, chartData, counts, ratCount }) {
       <div className="cc" style={{ marginBottom: 16 }}><div className="cc-hdr"><span className="cc-title">Trigger Type Distribution</span></div><DonutChart totals={counts} /></div>
 
       <div className="lhdr" style={{ marginBottom: 14 }}>
-        <span style={{ fontFamily: "var(--font-mono)", fontSize: "11px", letterSpacing: "1.5px", textTransform: "uppercase", color: "var(--dim)" }}>Daily Report <span style={{ color: "var(--accent)", marginLeft: 6 }}>This Week (Mon–Sun)</span></span>
+        <span style={{ fontFamily: "var(--font-mono)", fontSize: "11px", letterSpacing: "1.5px", textTransform: "uppercase", color: "var(--dim)" }}>Daily Report <span style={{ color: "var(--tx-accent)", marginLeft: 6 }}>This Week (Mon–Sun)</span></span>
         <button className="export-btn" onClick={exportDailyReport}>Export Daily Report (CSV)</button>
       </div>
 
@@ -2129,14 +2131,14 @@ function AnalyticsPage({ logs, chartData, counts, ratCount }) {
           </div>
         </div>
         <div className="ds-card">
-          <div className="ds-val" style={{ color: "var(--accent)" }}>{wk.fired}</div>
+          <div className="ds-val" style={{ color: "var(--tx-accent)" }}>{wk.fired}</div>
           <div className="ds-lbl">Deterrents Fired</div>
           <div className={`ds-trend ${firedTrend == null ? "flat" : firedTrend >= 0 ? "up" : "down"}`}>
             {firedTrend == null ? "— no prior week data" : `${firedTrend >= 0 ? "▲ +" : "▼ "}${firedTrend}% vs last week`}
           </div>
         </div>
         <div className="ds-card">
-          <div className="ds-val" style={{ color: "var(--teal)" }}>{wk.avgConf ? Math.round(wk.avgConf * 100) + "%" : "—"}</div>
+          <div className="ds-val" style={{ color: "var(--tx-accent)" }}>{wk.avgConf ? Math.round(wk.avgConf * 100) + "%" : "—"}</div>
           <div className="ds-lbl">Avg Confidence Score</div>
           <div className={`ds-trend ${confTrend == null ? "flat" : confTrend >= 0 ? "up" : "down"}`}>
             {confTrend == null ? "— no prior week data" : `${confTrend >= 0 ? "▲ +" : "▼ "}${confTrend.toFixed(2)} vs last week`}
@@ -2150,7 +2152,7 @@ function AnalyticsPage({ logs, chartData, counts, ratCount }) {
             <span className="cc-title">Detection Frequency — This Week (Mon–Sun)</span>
             <div style={{ display: "flex", gap: "12px" }}>
               <span style={{ fontSize: "11px", fontFamily: "var(--font-mono)", color: "var(--red)", display: "flex", alignItems: "center", gap: "4px" }}><span style={{ width: 7, height: 7, borderRadius: 2, background: "var(--red)", display: "inline-block" }} />Detections</span>
-              <span style={{ fontSize: "11px", fontFamily: "var(--font-mono)", color: "var(--teal)", display: "flex", alignItems: "center", gap: "4px" }}><span style={{ width: 7, height: 7, borderRadius: 2, background: "var(--teal)", display: "inline-block" }} />Deterrents</span>
+              <span style={{ fontSize: "11px", fontFamily: "var(--font-mono)", color: "var(--tx-accent)", display: "flex", alignItems: "center", gap: "4px" }}><span style={{ width: 7, height: 7, borderRadius: 2, background: "var(--teal)", display: "inline-block" }} />Deterrents</span>
             </div>
           </div>
           <div className="week-bars">
@@ -2247,7 +2249,7 @@ function ChangePasswordForm() {
         <PasswordField value={confirm} placeholder="Repeat new password" onChange={(e) => setConfirm(e.target.value)} onKeyDown={(e) => e.key === "Enter" && submit()} />
       </div>
       <button className="login-btn" onClick={submit} disabled={busy} style={{ marginTop: 4 }}>{busy ? "Updating…" : "Update Password"}</button>
-      {msg && <div style={{ marginTop: 10, fontFamily: "var(--font-mono)", fontSize: 13, color: msg.ok ? "var(--accent)" : "var(--red)" }}>{msg.text}</div>}
+      {msg && <div style={{ marginTop: 10, fontFamily: "var(--font-mono)", fontSize: 13, color: msg.ok ? "var(--tx-accent)" : "var(--red)" }}>{msg.text}</div>}
     </div>
   );
 }
@@ -2268,7 +2270,7 @@ function Settings({ enabled, setEnabled, detecting, setDetecting, isAdmin, curre
         <div className="srow">
           <div><div className="sn">Detection Status</div><div className="sd">Turn automatic rat detection on or off</div></div>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <span style={{ fontFamily: "var(--font-mono)", fontSize: 12, color: detecting ? "var(--accent)" : "var(--dim)" }}>{detecting ? "ON" : "OFF"}</span>
+            <span style={{ fontFamily: "var(--font-mono)", fontSize: 12, color: detecting ? "var(--tx-accent)" : "var(--dim)" }}>{detecting ? "ON" : "OFF"}</span>
             <div className={`tog ${detecting ? "on" : ""}`} onClick={() => setDetecting(!detecting)} style={{ cursor: "pointer" }} />
           </div>
         </div>
@@ -2437,7 +2439,7 @@ function ActivityLogsPage({ liveTick }) {
 
 // ── App Root ──────────────────────────────────────────────────────────────────
 export default function App() {
-  const [theme, setTheme] = useState("dark");
+  const [theme, setTheme] = useState("light");
   const [screen, setScreen] = useState(getToken() && getStoredUser() ? (getStoredUser().mustChangePassword ? "force" : "dashboard") : "landing");
   const [currentUser, setUser] = useState(getStoredUser()?.username || null);
   const [role, setRole] = useState(getStoredUser()?.role || null);
@@ -2787,7 +2789,7 @@ export default function App() {
             <>
               <div className={`rpi-panel ${rpiConnected ? "" : "offline"}`}>
                 <div className="rpi-lbl">DEVICE STATUS</div>
-                <div className="rpi-stat" style={{ color: rpiConnected ? "var(--accent)" : "var(--red)" }}>
+                <div className="rpi-stat" style={{ color: rpiConnected ? "var(--tx-accent)" : "var(--red)" }}>
                   <span className="pdot" style={{ background: rpiConnected ? "var(--accent)" : "var(--red)" }} />
                   {!rpiLinked ? "NOT LINKED" : rpiConnected ? "ONLINE" : "OFFLINE"}
                 </div>

@@ -21,23 +21,23 @@ function provider() {
 const esc = (s) =>
   String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
-// One branded, responsive layout for every email: logo + name header,
+// One branded, responsive layout for every email: system name header,
 // green accent, a highlighted box for the code or credentials, and a footer.
 function layout({ heading, intro, highlight, highlightLabel, steps = [], note, buttonText, buttonUrl }) {
   const stepsHtml = steps.length
-    ? `<ol style="margin:0 0 18px 18px;padding:0;color:#2b3b31;font-size:15px;line-height:1.6;">${steps
+    ? `<ol style="margin:0 0 18px 18px;padding:0;color:#000000;font-size:15px;line-height:1.6;">${steps
         .map((s) => `<li style="margin-bottom:4px;">${s}</li>`)
         .join("")}</ol>`
     : "";
   const button = buttonUrl
     ? `<table role="presentation" cellspacing="0" cellpadding="0" style="margin:0 0 20px;"><tr><td style="border-radius:8px;background:#10B981;">
-         <a href="${esc(buttonUrl)}" style="display:inline-block;padding:12px 26px;font-family:Arial,Helvetica,sans-serif;font-size:15px;font-weight:bold;color:#ffffff;text-decoration:none;border-radius:8px;">${esc(buttonText)}</a>
+         <a href="${esc(buttonUrl)}" style="display:inline-block;padding:12px 26px;font-family:Arial,Helvetica,sans-serif;font-size:15px;font-weight:bold;color:#000000;text-decoration:none;border-radius:8px;">${esc(buttonText)}</a>
        </td></tr></table>`
     : "";
   const box = highlight
     ? `<div style="margin:0 0 20px;padding:18px;border:1px solid #bfe9d6;background:#ecfdf5;border-radius:10px;text-align:center;">
-         <div style="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#047857;margin-bottom:8px;">${esc(highlightLabel || "")}</div>
-         <div style="font-family:'Courier New',monospace;font-size:26px;font-weight:bold;letter-spacing:4px;color:#064e3b;word-break:break-all;">${highlight}</div>
+         <div style="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#000000;margin-bottom:8px;">${esc(highlightLabel || "")}</div>
+         <div style="font-family:'Courier New',monospace;font-size:26px;font-weight:bold;letter-spacing:4px;color:#000000;word-break:break-all;">${highlight}</div>
        </div>`
     : "";
   return `<!doctype html>
@@ -46,28 +46,23 @@ function layout({ heading, intro, highlight, highlightLabel, steps = [], note, b
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#eef4f0;padding:24px 12px;">
     <tr><td align="center">
       <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background:#ffffff;border-radius:14px;overflow:hidden;font-family:Arial,Helvetica,sans-serif;">
-        <tr><td style="background:#050F0A;padding:22px 24px;">
-          <table role="presentation" cellspacing="0" cellpadding="0"><tr>
-            <td><img src="${APP_URL}/logo.png" width="44" height="44" alt="RatAvert logo" style="display:block;border-radius:50%;"></td>
-            <td style="padding-left:12px;">
-              <div style="font-family:'Courier New',monospace;font-size:20px;font-weight:bold;letter-spacing:3px;color:#10B981;">RATAVERT</div>
-              <div style="font-size:12px;color:#8fd3b0;">IoT-Powered Smart Rat Deterrence and Prevention System</div>
-            </td>
-          </tr></table>
+        <tr><td style="background:#ffffff;padding:22px 24px 18px;">
+          <div style="font-family:'Courier New',monospace;font-size:20px;font-weight:bold;letter-spacing:3px;color:#000000;">RATAVERT</div>
+          <div style="font-size:12px;color:#000000;">IoT-Powered Smart Rat Deterrence and Prevention System</div>
         </td></tr>
         <tr><td style="height:4px;background:#10B981;"></td></tr>
         <tr><td style="padding:28px 24px 8px;">
-          <h1 style="margin:0 0 14px;font-size:21px;color:#0C2116;">${esc(heading)}</h1>
-          <p style="margin:0 0 18px;font-size:15px;line-height:1.6;color:#2b3b31;">${intro}</p>
+          <h1 style="margin:0 0 14px;font-size:21px;color:#000000;">${esc(heading)}</h1>
+          <p style="margin:0 0 18px;font-size:15px;line-height:1.6;color:#000000;">${intro}</p>
           ${box}
           ${stepsHtml}
           ${button}
-          ${note ? `<p style="margin:0 0 18px;font-size:13px;line-height:1.6;color:#5b6f63;">${note}</p>` : ""}
+          ${note ? `<p style="margin:0 0 18px;font-size:13px;line-height:1.6;color:#000000;">${note}</p>` : ""}
         </td></tr>
-        <tr><td style="padding:16px 24px 24px;border-top:1px solid #e3ece6;font-size:12px;line-height:1.6;color:#7a8c81;">
+        <tr><td style="padding:16px 24px 24px;border-top:1px solid #e3ece6;font-size:12px;line-height:1.6;color:#333333;">
           This is an automated message from ${APP_NAME}. Please do not reply.<br>
           Davao del Norte State College · Institute of Computing · BSIT Capstone 2026<br>
-          <a href="${APP_URL}" style="color:#059669;">${esc(APP_URL.replace(/^https?:\/\//, ""))}</a>
+          <a href="${APP_URL}" style="color:#000000;">${esc(APP_URL.replace(/^https?:\/\//, ""))}</a>
         </td></tr>
       </table>
     </td></tr>
@@ -99,7 +94,7 @@ const templates = {
       highlightLabel: "Username / temporary password",
       highlight: `${esc(username)}<br><span style="font-size:22px;">${esc(tempPassword)}</span>`,
       steps: [
-        `Open <a href="${APP_URL}" style="color:#059669;">${esc(APP_URL.replace(/^https?:\/\//, ""))}</a> and select <b>Sign In</b>.`,
+        `Open <a href="${APP_URL}" style="color:#000000;">${esc(APP_URL.replace(/^https?:\/\//, ""))}</a> and select <b>Sign In</b>.`,
         "Enter your username (or this email address) and the temporary password.",
         "You will be asked to create your own password before you can use the dashboard.",
       ],
