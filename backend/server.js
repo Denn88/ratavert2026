@@ -967,6 +967,7 @@ app.post(
       return res.status(409).json({ error: `Device is linked to "${d.owner}". Ask them to disconnect it first.` });
     }
     await db.query("UPDATE device SET ip = $1, owner = $2 WHERE id = 1", [String(ip), req.user.username]);
+    logReq(req, { action: "Connect device", module: "Device", description: `Linked device 1 at ${ip}` });
     const status = await deviceStatusPayload();
     broadcast("status", status);
     res.json(status);
@@ -981,6 +982,7 @@ app.post(
     const d = (await db.one("SELECT owner FROM device WHERE id = 1")) || {};
     if (d.owner && d.owner !== req.user.username) return res.status(403).json({ error: "Only the linking admin can disconnect this device" });
     await db.query("UPDATE device SET ip = NULL, owner = NULL, online = false WHERE id = 1");
+    logReq(req, { action: "Disconnect device", module: "Device", description: "Unlinked device 1" });
     const status = await deviceStatusPayload();
     broadcast("status", status);
     res.json(status);

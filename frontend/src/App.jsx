@@ -110,6 +110,15 @@ const css = `
   body[data-theme="light"] .land-foot { background:rgba(238,244,240,.6); }
   .land-foot-brand { color:var(--dim); letter-spacing:2px; }
   .land-foot-copy  { color:var(--muted); }
+  .land-foot-links { display:flex; gap:16px; }
+  .land-foot-links a { color:var(--dim); text-decoration:none; }
+  .land-foot-links a:hover { color:var(--accent); }
+  .land-sec { position:relative; z-index:5; max-width:1100px; margin:0 auto 48px; padding:0 40px; width:100%; }
+  .land-sec-lbl { font-family:var(--font-mono); font-size:12px; letter-spacing:2px; text-transform:uppercase; color:var(--accent); margin-bottom:14px; }
+  .land-about { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:16px; }
+  .land-a { display:inline-block; margin-top:14px; text-decoration:none; }
+  .land-inst { margin-top:14px; font-size:13px; color:var(--dim); }
+  @media (max-width: 640px) { .land-sec { padding:0 16px; } }
 
   /* ─── LOGIN ── */
   .login-wrap { min-height:100vh; display:flex; align-items:center; justify-content:center;
@@ -861,8 +870,10 @@ function LandingPage({ onLogin, onRegister, theme, onToggleTheme }) {
           { title: "Multi-Sensory Response", desc: "Lights, ultrasonic sound, a peppermint diffuser, a horn, and vibration deter rats without chemicals, one at a time." },
           { title: "Randomized Response", desc: "Each detection triggers a different deterrent from the last one, so rats cannot predict or adapt to the pattern." },
           { title: "Photo Capture", desc: "Every detection saves a timestamped photo from the Pi camera, viewable anytime in Activity → Photos." },
-          { title: "Guided Setup", desc: "Connect your Raspberry Pi in three simple steps from Settings — no manual code editing required." },
-          { title: "Reports & Analytics", desc: "Detection frequency, deterrence effectiveness, and confidence distributions — exportable for documentation." },
+          { title: "Device Pairing", desc: "Link your Raspberry Pi to your account with its pairing code when you register — no manual code editing required." },
+          { title: "Reports & Analytics", desc: "Detection frequency, deterrence effectiveness, confidence distribution, and weekly device reports." },
+          { title: "Real-Time Notifications", desc: "Rat detections, device status, and account events appear instantly, with read and unread tracking." },
+          { title: "Secure Accounts", desc: "Email verification, password reset by email, and an audit trail of every important action." },
         ].map((f, i) => (
           <div className="feat" key={i} style={{ animationDelay: `${i * 0.08}s` }}>
             <div className="feat-title">{f.title}</div>
@@ -870,9 +881,69 @@ function LandingPage({ onLogin, onRegister, theme, onToggleTheme }) {
           </div>
         ))}
       </section>
+      <section className="land-sec" id="about">
+        <div className="land-sec-lbl">About the system</div>
+        <div className="land-about">
+          <div className="feat">
+            <div className="feat-title">The problem</div>
+            <div className="feat-desc">Rats spread leptospirosis and other zoonotic diseases and damage food and property. Traps and poisons need constant checking and pose risks to people, pets, and other animals.</div>
+          </div>
+          <div className="feat">
+            <div className="feat-title">Our solution</div>
+            <div className="feat-desc">A Raspberry Pi camera runs a YOLOv8n model to detect rats in real time, then an ESP32 unit fires a randomized, non-chemical deterrent. Every detection is photographed and reported to this web dashboard.</div>
+          </div>
+          <div className="feat">
+            <div className="feat-title">Intended users</div>
+            <div className="feat-desc">Households, stores, and food establishments in Davao del Norte that want chemical-free rat prevention, and administrators who manage accounts and monitor devices.</div>
+          </div>
+        </div>
+      </section>
+
+      <section className="land-sec" id="resources">
+        <div className="land-sec-lbl">Get started</div>
+        <div className="land-about">
+          <div className="feat">
+            <div className="feat-title">Use it in your browser</div>
+            <div className="feat-desc">Works on Chrome, Edge, Firefox, and Safari on desktop, tablet, and phone. Only an internet connection is needed — nothing to install.</div>
+            <button className="cta-p" style={{ marginTop: 14 }} onClick={onRegister}>Create an account</button>
+          </div>
+          <div className="feat">
+            <div className="feat-title">User manual</div>
+            <div className="feat-desc">Step-by-step instructions for every feature, for users and administrators, with troubleshooting tips.</div>
+            <a className="lbtn lbtn-ghost land-a" href="/RatAvert_UserManual.pdf" target="_blank" rel="noopener noreferrer">Download PDF manual</a>
+          </div>
+          <div className="feat">
+            <div className="feat-title">Source code</div>
+            <div className="feat-desc">Frontend, backend, database schema, and Raspberry Pi client, with installation instructions.</div>
+            <a className="lbtn lbtn-ghost land-a" href="https://github.com/Denn88/ratavert2026" target="_blank" rel="noopener noreferrer">View on GitHub</a>
+          </div>
+        </div>
+      </section>
+
+      <section className="land-sec" id="team">
+        <div className="land-sec-lbl">Development team</div>
+        <div className="land-about">
+          {[
+            { n: "Vince Francis B. Quita", r: "Project Manager" },
+            { n: "Jamalee Qym Talento", r: "Programmer / Hardware Integration" },
+            { n: "Deniele Therese C. Lodovice", r: "Data Analyst" },
+          ].map((m) => (
+            <div className="feat" key={m.n}>
+              <div className="feat-title">{m.n}</div>
+              <div className="feat-desc">{m.r}</div>
+            </div>
+          ))}
+        </div>
+        <div className="land-inst">BSIT Capstone · Institute of Computing · Davao del Norte State College, New Visayas, Panabo City</div>
+      </section>
+
       <footer className="land-foot">
         <div className="land-foot-brand">RATAVERT · DNSC · BSIT 2026</div>
-        <div className="land-foot-copy">Quita · Talento · Lodovice</div>
+        <div className="land-foot-links">
+          <a href="#about">About</a><a href="#resources">Manual</a><a href="#team">Team</a>
+          <a href="https://github.com/Denn88/ratavert2026" target="_blank" rel="noopener noreferrer">GitHub</a>
+        </div>
+        <div className="land-foot-copy">© 2026 RatAvert · Quita · Talento · Lodovice · Support: contact your RatAvert administrator</div>
       </footer>
     </div>
   );
