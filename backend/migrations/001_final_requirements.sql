@@ -59,7 +59,7 @@ ALTER TABLE activity_logs ENABLE ROW LEVEL SECURITY;
 -- Audit records are append-only: block every UPDATE, DELETE and TRUNCATE,
 -- including from the backend itself.
 CREATE OR REPLACE FUNCTION activity_logs_block_change() RETURNS trigger
-LANGUAGE plpgsql AS $$
+LANGUAGE plpgsql SET search_path = public AS $$
 BEGIN
   RAISE EXCEPTION 'activity_logs is append-only; records cannot be changed or deleted';
 END;
