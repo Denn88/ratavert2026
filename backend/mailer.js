@@ -48,7 +48,7 @@ function layout({ heading, intro, highlight, highlightLabel, steps = [], note, b
       <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background:#ffffff;border-radius:14px;overflow:hidden;font-family:Arial,Helvetica,sans-serif;">
         <tr><td style="background:#ffffff;padding:22px 24px 18px;">
           <table role="presentation" cellspacing="0" cellpadding="0"><tr>
-            <td style="width:14px;height:14px;background:#10B981;border-radius:7px;font-size:0;line-height:0;">&nbsp;</td>
+            <td style="vertical-align:middle;width:14px;"><div style="width:14px;height:14px;background:#10B981;border-radius:7px;font-size:0;line-height:0;">&nbsp;</div></td>
             <td style="padding-left:10px;font-family:'Courier New',monospace;font-size:20px;font-weight:bold;letter-spacing:3px;color:#000000;">RATAVERT</td>
           </tr></table>
           <div style="font-size:12px;color:#000000;">IoT-Powered Smart Rat Deterrence and Prevention System</div>
