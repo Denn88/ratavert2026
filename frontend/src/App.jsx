@@ -737,6 +737,33 @@ const css = `
     .an-grid    { grid-template-columns:1fr; }
   }
   /* ── Final-requirements additions: auth, notifications, audit log ── */
+  .acct-row.self { margin-bottom:14px; }
+  .acct-row.nodev { background:var(--panel); border:1.5px dashed var(--accent); }
+  .status-pill.nodev { background:transparent; border:1px solid var(--accent); color:var(--tx-accent); }
+  .role-plain { font-family:var(--font-mono); font-size:13px; letter-spacing:1px; color:var(--text); padding:6px 12px; }
+  .acct-filters { display:flex; flex-wrap:wrap; gap:10px; align-items:center; padding:12px 14px; margin-bottom:12px; border:1px solid var(--border); border-radius:12px; background:var(--surface); }
+  .acct-search { flex:1 1 220px; min-width:180px; }
+  .acct-chips { display:flex; gap:6px; flex-wrap:wrap; }
+  .acct-chip { font:inherit; font-size:13px; padding:7px 12px; border-radius:8px; border:1px solid var(--border); background:transparent; color:var(--text); cursor:pointer; }
+  .acct-chip b { margin-left:4px; }
+  .acct-chip.nd { border-style:dashed; border-color:var(--accent); background:var(--panel); }
+  .acct-chip.on { background:var(--accent); border-color:var(--accent); border-style:solid; color:#000; }
+  .acct-sort { min-width:210px; }
+  .acct-empty { padding:24px; text-align:center; color:var(--dim); font-size:14px; border:1px dashed var(--border); border-radius:12px; }
+  .link-btn { font:inherit; font-size:13px; padding:7px 14px; border-radius:8px; border:1px solid var(--accent); background:var(--accent); color:#000; cursor:pointer; font-weight:600; }
+  .acct-menu-wrap { position:relative; }
+  .kebab { font:inherit; font-size:18px; line-height:1; width:38px; height:34px; border-radius:8px; border:1px solid var(--border); background:var(--surface); color:var(--text); cursor:pointer; }
+  .acct-menu { position:absolute; right:0; top:calc(100% + 6px); z-index:30; min-width:200px; display:flex; flex-direction:column; padding:6px; border:1px solid var(--border); border-radius:10px; background:var(--surface); box-shadow:0 12px 30px rgba(0,0,0,.18); }
+  .acct-menu button { font:inherit; font-size:14px; text-align:left; padding:9px 12px; border:none; border-radius:6px; background:transparent; color:var(--text); cursor:pointer; }
+  .acct-menu button:hover:not(:disabled) { background:var(--panel); }
+  .acct-menu button:disabled { color:var(--muted); cursor:not-allowed; }
+  .acct-menu button.danger { color:var(--red); }
+  .dev-dot { display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--muted); margin-right:6px; vertical-align:middle; }
+  .dev-dot.on { background:var(--accent); }
+  .link-list { display:flex; flex-direction:column; gap:6px; margin-bottom:12px; }
+  .link-opt { display:flex; align-items:center; gap:8px; padding:10px 12px; border:1px solid var(--border); border-radius:8px; cursor:pointer; font-size:14px; color:var(--text); }
+  .link-opt.on { border-color:var(--accent); background:var(--panel); }
+  .nodev-card { margin-bottom:16px; padding:14px 16px; border:1.5px dashed var(--accent); border-radius:12px; background:var(--panel); color:var(--text); font-size:14px; line-height:1.5; }
   .login-ok { padding:10px 12px; border-radius:8px; margin-bottom:16px; font-size:13px;
     background:rgba(16,185,129,.1); border:1px solid rgba(16,185,129,.35); color:var(--tx-accent); }
   .auth-info { font-size:14px; line-height:1.55; color:var(--text); margin-bottom:16px; }
@@ -1050,7 +1077,7 @@ function AuthFrame({ theme, onToggleTheme, subtitle, children }) {
     </div>
   );
 }
-const PW_RULE = "At least 8 characters, with letters and numbers";
+const PW_RULE = "Min. 8 characters, letters + numbers";
 function pwProblem(p) {
   if (p.length < 8) return "Password must be at least 8 characters.";
   if (!/[A-Za-z]/.test(p) || !/[0-9]/.test(p)) return "Password must contain both letters and numbers.";
@@ -1107,7 +1134,7 @@ function LoginPage({ onSuccess, onBack, onRegister, onForgot, onNeedVerify, noti
 
 // ── Register ──────────────────────────────────────────────────────────────────
 function RegisterPage({ onRegistered, onLogin, theme, onToggleTheme }) {
-  const [f, setF] = useState({ username: "", email: "", password: "", confirm: "", deviceCode: "" });
+  const [f, setF] = useState({ username: "", email: "", password: "", confirm: "" });
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const set = (k) => (e) => { setF({ ...f, [k]: e.target.value }); setErr(""); };
@@ -1121,7 +1148,7 @@ function RegisterPage({ onRegistered, onLogin, theme, onToggleTheme }) {
     if (f.password !== f.confirm) { setErr("Passwords don't match."); return; }
     setBusy(true);
     try {
-      const r = await api.register({ username, email, password: f.password, deviceCode: f.deviceCode.trim() || undefined });
+      const r = await api.register({ username, email, password: f.password });
       onRegistered(r.email, r.emailSent);
     } catch (e) {
       setErr(e.message || "Registration failed.");
@@ -1141,8 +1168,6 @@ function RegisterPage({ onRegistered, onLogin, theme, onToggleTheme }) {
         <PasswordField value={f.password} placeholder={PW_RULE} onChange={set("password")} /></div>
       <div className="login-field"><label className="login-lbl">Confirm password</label>
         <PasswordField value={f.confirm} placeholder="Repeat password" onChange={set("confirm")} onKeyDown={(e) => e.key === "Enter" && submit()} /></div>
-      <div className="login-field"><label className="login-lbl">Device code (optional)</label>
-        <input className="login-in" placeholder="RV-XXXX-XXXX-XXXX — links your Raspberry Pi" value={f.deviceCode} onChange={set("deviceCode")} autoComplete="off" /></div>
       <button className="login-btn" onClick={submit} disabled={busy}>{busy ? <><div className="spin" />Creating account…</> : "Create Account"}</button>
       <div className="auth-alt">Already registered? <button className="auth-link" onClick={onLogin}>Sign in</button></div>
     </AuthFrame>
@@ -1906,7 +1931,7 @@ function ActivityPage({ logs, photos, deviceLabel, openUrl, onOpened }) {
 }
 
 // ── Accounts Page (admin) ───────────────────────────────────────────────────
-function AccountsPage({ accounts, loading, currentUser, onCreate, onSetRole, onToggleActive, onDelete, onSendTemp, onSetEmail }) {
+function AccountsPage({ accounts, loading, currentUser, onCreate, onSetRole, onToggleActive, onDelete, onSendTemp, onSetEmail, onReload }) {
   const [delTarget, setDelTarget] = useState(null);
   const [delStep, setDelStep] = useState(0);
   const [delPass, setDelPass] = useState("");
@@ -1931,6 +1956,116 @@ function AccountsPage({ accounts, loading, currentUser, onCreate, onSetRole, onT
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null); // { username, email, emailSent, tempPassword }
   const [emailEdit, setEmailEdit] = useState(null); // { username, value, err }
+  const [menuFor, setMenuFor] = useState(null); // username whose "⋯" menu is open
+  const [linkFor, setLinkFor] = useState(null); // { username, devices, pick, code, err, busy, loading }
+  const [unlinkFor, setUnlinkFor] = useState(null); // { username, err }
+  const [query, setQuery] = useState("");
+  const [view, setViewState] = useState(() => {
+    try { return { filter: "all", sort: "az", ...JSON.parse(localStorage.getItem("rv-acct-view") || "{}") }; }
+    catch { return { filter: "all", sort: "az" }; }
+  });
+  const { filter, sort } = view;
+  function setView(patch) {
+    const next = { ...view, ...patch };
+    setViewState(next);
+    try { localStorage.setItem("rv-acct-view", JSON.stringify(next)); } catch { /* storage is optional */ }
+  }
+  useEffect(() => {
+    if (!menuFor) return;
+    const close = (e) => { if (!e.target.closest(".acct-menu-wrap")) setMenuFor(null); };
+    document.addEventListener("mousedown", close);
+    return () => document.removeEventListener("mousedown", close);
+  }, [menuFor]);
+
+  const me = accounts.find((a) => a.username === currentUser);
+  const others = accounts.filter((a) => a.username !== currentUser);
+  const needsDevice = (a) => a.role === "user" && !a.device;
+  const noDevice = others.filter(needsDevice);
+  const linked = others.filter((a) => a.device);
+  const q = query.trim().toLowerCase();
+  const shown = (filter === "nodevice" ? noDevice : filter === "linked" ? linked : others)
+    .filter((a) => !q || a.username.includes(q) || (a.email || "").toLowerCase().includes(q))
+    .slice()
+    .sort((a, b) => {
+      if (sort === "za") return b.username.localeCompare(a.username);
+      if (sort === "new") return new Date(b.createdAt) - new Date(a.createdAt);
+      if (sort === "old") return new Date(a.createdAt) - new Date(b.createdAt);
+      if (sort === "login") return (b.lastLoginAt ? new Date(b.lastLoginAt) : 0) - (a.lastLoginAt ? new Date(a.lastLoginAt) : 0);
+      return a.username.localeCompare(b.username);
+    });
+
+  async function openLink(acc) {
+    setMenuFor(null);
+    setLinkFor({ username: acc.username, devices: [], pick: null, code: "", err: "", busy: false, loading: true });
+    try {
+      const devices = await api.getUnlinkedDevices();
+      setLinkFor((l) => l && { ...l, devices, pick: devices.length === 1 ? devices[0].id : null, loading: false });
+    } catch (x) { setLinkFor((l) => l && { ...l, loading: false, err: x.message }); }
+  }
+  async function confirmLink() {
+    const body = linkFor.code.trim() ? { deviceCode: linkFor.code.trim() } : linkFor.pick != null ? { deviceId: linkFor.pick } : null;
+    if (!body) { setLinkFor({ ...linkFor, err: "Choose a device or enter its device code." }); return; }
+    setLinkFor({ ...linkFor, busy: true, err: "" });
+    try { await api.linkDevice(linkFor.username, body); setLinkFor(null); onReload && onReload(); }
+    catch (x) { setLinkFor((l) => l && { ...l, busy: false, err: x.message }); }
+  }
+  async function confirmUnlink() {
+    try { await api.unlinkDevice(unlinkFor.username); setUnlinkFor(null); onReload && onReload(); }
+    catch (x) { setUnlinkFor({ ...unlinkFor, err: x.message }); }
+  }
+
+  function renderRow(acc, self) {
+    const nd = needsDevice(acc);
+    const d = acc.device;
+    return (
+      <div key={acc.username} className={`acct-row ${acc.active ? "" : "inactive"} ${nd ? "nodev" : ""} ${self ? "self" : ""}`}>
+        <div className="acct-avatar">{acc.username[0].toUpperCase()}</div>
+        <div className="acct-info">
+          <div className="acct-name">{acc.username}{self && <span style={{ fontSize: 11, color: "var(--dim)", fontWeight: 400 }}> (you)</span>}
+            {acc.active ? <span className="status-pill active">ACTIVE</span> : <span className="status-pill inactive">DEACTIVATED</span>}
+            {nd && <span className="status-pill nodev">NO DEVICE</span>}
+          </div>
+          <div className="acct-meta">
+            {acc.email || <span style={{ color: "var(--orange)" }}>no email</span>}
+            {acc.email && !acc.emailVerified && <span className="mini-pill warn">UNVERIFIED</span>}
+            {acc.mustChangePassword && <span className="mini-pill warn">TEMP PASSWORD</span>}
+            {self && <button className="acct-mini-btn" onClick={() => setEmailEdit({ username: acc.username, value: acc.email || "", err: "" })}>Edit email</button>}
+          </div>
+          <div className="acct-meta">
+            {d && <><span className={`dev-dot ${d.online ? "on" : ""}`} />{d.name || `Device ${d.id}`} {d.online ? "online" : "offline"}{d.ip ? ` · ${d.ip}` : ""} · </>}
+            Created {new Date(acc.createdAt).toLocaleDateString()}{acc.lastLoginAt ? ` · last sign-in ${new Date(acc.lastLoginAt).toLocaleString()}` : " · never signed in"}
+          </div>
+        </div>
+        <div className="acct-stats">
+          <span>Last activity: <b>{acc.lastActivity ? new Date(acc.lastActivity).toLocaleString() : "No activity yet"}</b></span>
+        </div>
+        {self ? (
+          <div className="acct-actions"><span className="role-plain">Admin</span></div>
+        ) : (
+          <div className="acct-actions">
+            {nd && <button className="link-btn" onClick={() => openLink(acc)}>Link device</button>}
+            <select className="role-sel" value={acc.role} onChange={(e) => onSetRole(acc.username, e.target.value)} aria-label={`Role of ${acc.username}`}>
+              <option value="user">User</option>
+              <option value="admin">Admin</option>
+            </select>
+            <div className="acct-menu-wrap">
+              <button className="kebab" aria-label={`More actions for ${acc.username}`} aria-expanded={menuFor === acc.username} onClick={() => setMenuFor(menuFor === acc.username ? null : acc.username)}>⋯</button>
+              {menuFor === acc.username && (
+                <div className="acct-menu" role="menu">
+                  <button role="menuitem" onClick={() => { setMenuFor(null); setEmailEdit({ username: acc.username, value: acc.email || "", err: "" }); }}>Edit email</button>
+                  <button role="menuitem" disabled={!acc.email} title={acc.email ? "" : "Add an email first"} onClick={() => { setMenuFor(null); sendTemp(acc); }}>Send temp password</button>
+                  {d ? <button role="menuitem" onClick={() => { setMenuFor(null); setUnlinkFor({ username: acc.username, err: "" }); }}>Unlink device</button>
+                     : acc.role === "user" && <button role="menuitem" onClick={() => openLink(acc)}>Link device</button>}
+                  <button role="menuitem" onClick={() => { setMenuFor(null); onToggleActive(acc.username, !acc.active); }}>{acc.active ? "Deactivate" : "Reactivate"}</button>
+                  <button role="menuitem" className="danger" onClick={() => { setMenuFor(null); openDelete(acc.username); }}>Delete</button>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
 
   async function addAccount() {
     const u = newUser.trim().toLowerCase();
@@ -1963,12 +2098,12 @@ function AccountsPage({ accounts, loading, currentUser, onCreate, onSetRole, onT
       </div>
 
       <div className="acct-add-form">
-        <div className="af-field"><span className="af-lbl">USERNAME</span><input className="af-in" value={newUser} onChange={(e) => { setNewUser(e.target.value); setErr(""); }} placeholder="new username" /></div>
-        <div className="af-field"><span className="af-lbl">EMAIL</span><input className="af-in" type="email" value={newEmail} onChange={(e) => { setNewEmail(e.target.value); setErr(""); }} placeholder="temporary password is sent here" /></div>
+        <div className="af-field"><span className="af-lbl">USERNAME</span><input className="af-in" value={newUser} onChange={(e) => { setNewUser(e.target.value); setErr(""); }} placeholder="e.g. juandelacruz" /></div>
+        <div className="af-field"><span className="af-lbl">EMAIL</span><input className="af-in" type="email" value={newEmail} onChange={(e) => { setNewEmail(e.target.value); setErr(""); }} placeholder="e.g. name@example.com" /></div>
         <div className="af-field"><span className="af-lbl">ROLE</span>
           <select className="af-sel" value={newRole} onChange={(e) => setNewRole(e.target.value)}>
-            <option value="user">User (view only)</option>
-            <option value="admin">Admin (full access)</option>
+            <option value="user">User</option>
+            <option value="admin">Admin</option>
           </select>
         </div>
         {newRole === "user" && (
@@ -1992,40 +2127,75 @@ function AccountsPage({ accounts, loading, currentUser, onCreate, onSetRole, onT
 
       {loading && <div style={{ color: "var(--dim)", fontSize: 13, fontFamily: "var(--font-mono)" }}>Loading accounts…</div>}
 
+      {me && renderRow(me, true)}
+
+      <div className="acct-filters">
+        <input className="af-in acct-search" placeholder="Search name or email" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search accounts" />
+        <div className="acct-chips" role="group" aria-label="Filter accounts">
+          {[["all", "All", others.length], ["nodevice", "No device", noDevice.length], ["linked", "Linked", linked.length]].map(([k, l, n]) => (
+            <button key={k} className={`acct-chip ${k === "nodevice" ? "nd" : ""} ${filter === k ? "on" : ""}`} onClick={() => setView({ filter: k })} aria-pressed={filter === k}>
+              {l} <b>{n}</b>
+            </button>
+          ))}
+        </div>
+        <select className="af-sel acct-sort" value={sort} onChange={(e) => setView({ sort: e.target.value })} aria-label="Sort accounts">
+          <option value="az">Sort: Name A–Z</option>
+          <option value="za">Sort: Name Z–A</option>
+          <option value="new">Sort: Newest first</option>
+          <option value="old">Sort: Oldest first</option>
+          <option value="login">Sort: Last sign-in</option>
+        </select>
+      </div>
+
       <div className="acct-list">
-        {accounts.map((acc) => (
-          <div key={acc.username} className={`acct-row ${acc.active ? "" : "inactive"}`}>
-            <div className="acct-avatar">{acc.username[0].toUpperCase()}</div>
-            <div className="acct-info">
-              <div className="acct-name">{acc.username} {acc.username === currentUser && <span style={{ fontSize: 11, color: "var(--dim)", fontWeight: 400 }}>(you)</span>}
-                <span className={`status-pill ${acc.active ? "active" : "inactive"}`}>{acc.active ? "ACTIVE" : "DEACTIVATED"}</span>
+        {shown.map((acc) => renderRow(acc, false))}
+        {!loading && shown.length === 0 && (
+          <div className="acct-empty">{query ? `No accounts match "${query}".` : filter === "nodevice" ? "Every user account has a device linked." : filter === "linked" ? "No accounts have a device linked yet." : "No other accounts yet. Create one above."}</div>
+        )}
+      </div>
+
+      {linkFor && (
+        <div className="modal-back" onClick={() => setLinkFor(null)}>
+          <div className="modal-box" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-title" style={{ color: "var(--text)" }}>Link a device to {linkFor.username}</div>
+            <div className="modal-text">Choose a RatAvert unit that isn't linked yet, or enter its device code.</div>
+            {linkFor.loading ? <div className="modal-text">Looking for devices…</div> : linkFor.devices.length === 0 ? (
+              <div className="modal-text">No unlinked devices are available. Turn the Pi on, or enter its device code.</div>
+            ) : (
+              <div className="link-list">
+                {linkFor.devices.map((d) => (
+                  <label key={d.id} className={`link-opt ${linkFor.pick === d.id ? "on" : ""}`}>
+                    <input type="radio" name="dev" checked={linkFor.pick === d.id} onChange={() => setLinkFor({ ...linkFor, pick: d.id, code: "", err: "" })} />
+                    <span className={`dev-dot ${d.online ? "on" : ""}`} />
+                    <span><b>{d.name}</b> · {d.online ? "online" : "offline"}{d.ip ? ` · ${d.ip}` : ""}{d.lastOwner ? ` · previously ${d.lastOwner}` : ""}</span>
+                  </label>
+                ))}
               </div>
-              <div className="acct-meta">
-                {acc.email || <span style={{ color: "var(--orange)" }}>no email</span>}
-                {acc.email && !acc.emailVerified && <span className="mini-pill warn">UNVERIFIED</span>}
-                {acc.mustChangePassword && <span className="mini-pill warn">TEMP PASSWORD</span>}
-                <button className="acct-mini-btn" onClick={() => setEmailEdit({ username: acc.username, value: acc.email || "", err: "" })}>Edit email</button>
-              </div>
-              <div className="acct-meta">Created {new Date(acc.createdAt).toLocaleDateString()}{acc.lastLoginAt ? ` · last sign-in ${new Date(acc.lastLoginAt).toLocaleString()}` : " · never signed in"}</div>
-            </div>
-            <div className="acct-stats">
-              <span>Triggers fired: <b>{acc.triggersFired}</b></span>
-              <span>Last activity: <b>{acc.lastActivity ? new Date(acc.lastActivity).toLocaleString() : "No activity yet"}</b></span>
-            </div>
-            <div className="acct-actions">
-              <select className="role-sel" value={acc.role} onChange={(e) => onSetRole(acc.username, e.target.value)} disabled={acc.username === currentUser}>
-                <option value="user">User</option>
-                <option value="admin">Admin</option>
-              </select>
-              {acc.active
-                ? <button className="deact-btn" onClick={() => onToggleActive(acc.username, false)} disabled={acc.username === currentUser}>Deactivate</button>
-                                : <button className="react-btn" onClick={() => onToggleActive(acc.username, true)}>Reactivate</button>}
-              <button className="react-btn" onClick={() => sendTemp(acc)} disabled={acc.username === currentUser || !acc.email} title="Email a new temporary password">Send temp password</button>
-              <button className="del-btn" onClick={() => openDelete(acc.username)} disabled={acc.username === currentUser}>Delete</button>
+            )}
+            <input className="login-in" placeholder="Or enter device code: RV-XXXX-XXXX-XXXX" value={linkFor.code} autoComplete="off"
+              onChange={(e) => setLinkFor({ ...linkFor, code: e.target.value, pick: null, err: "" })} />
+            {linkFor.err && <div className="modal-err">{linkFor.err}</div>}
+            <div className="modal-actions">
+              <button className="deact-btn" onClick={() => setLinkFor(null)} disabled={linkFor.busy}>Cancel</button>
+              <button className="react-btn" onClick={confirmLink} disabled={linkFor.busy}>{linkFor.busy ? "Linking…" : "Link device"}</button>
             </div>
           </div>
-        ))}
-      </div>
+        </div>
+      )}
+
+      {unlinkFor && (
+        <div className="modal-back" onClick={() => setUnlinkFor(null)}>
+          <div className="modal-box" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-title">Unlink device?</div>
+            <div className="modal-text">The device will be removed from <b>{unlinkFor.username}</b>. Their past detections and photos stay saved, and they will see them again if the same device is linked back.</div>
+            {unlinkFor.err && <div className="modal-err">{unlinkFor.err}</div>}
+            <div className="modal-actions">
+              <button className="deact-btn" onClick={() => setUnlinkFor(null)}>Cancel</button>
+              <button className="del-btn solid" onClick={confirmUnlink}>Unlink device</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {emailEdit && (
         <div className="modal-back" onClick={() => setEmailEdit(null)}>
@@ -2902,7 +3072,7 @@ export default function App() {
           <div className="content">
             {page === "dashboard" && (isAdmin
               ? <DeviceReportsPage />
-              : <Dashboard logs={logs} chartData={chart} enabled={enabled} counts={counts} ratCount={ratCount} detecting={detecting} rpiConnected={rpiConnected} photoCount={photos.length} />)}
+              : <>{!rpiLinked && <div className="nodev-card"><b>No device linked yet.</b> Contact your administrator to link your RatAvert unit. Detections, triggers and analytics will appear here once it is linked.</div>}<Dashboard logs={logs} chartData={chart} enabled={enabled} counts={counts} ratCount={ratCount} detecting={detecting} rpiConnected={rpiConnected} photoCount={photos.length} /></>)}
             {page === "triggers" && <Triggers logs={logs} enabled={enabled} setEnabled={setEnabledOne} onFire={onFire} firingKey={firingKey} rpiConnected={rpiConnected} notice={triggerNotice} />}
             {page === "activity" && (isAdmin ? <DeviceReportsPage /> : <ActivityPage logs={logs} photos={photos} deviceLabel={rpiName || currentUser || "RatAvert Pi"} openUrl={notifView} onOpened={() => setNotifView(null)} />)}
             {page === "analytics" && <AnalyticsPage logs={logs} chartData={chart} counts={counts} ratCount={ratCount} />}
@@ -2919,7 +3089,7 @@ export default function App() {
             )}
             {page === "logs" && (isAdmin ? <ActivityLogsPage liveTick={logTick} /> : <AccessDenied />)}
             {page === "admin" && (isAdmin
-              ? <AdminPanel accountsProps={{ accounts, loading: accountsLoading, currentUser, onCreate: onCreateAccount, onSetRole, onToggleActive, onDelete: onDeleteAccount, onSendTemp, onSetEmail }} />
+              ? <AdminPanel accountsProps={{ accounts, loading: accountsLoading, currentUser, onCreate: onCreateAccount, onSetRole, onToggleActive, onDelete: onDeleteAccount, onSendTemp, onSetEmail, onReload: loadAccounts }} />
               : <AccessDenied />)}
           </div>
         </div>

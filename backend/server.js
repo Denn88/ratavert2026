@@ -476,7 +476,9 @@ app.get("/api/me", requireUser, (req, res) =>
 app.post(
   "/api/auth/register",
   wrap(async (req, res) => {
-    const { username, email, password, deviceCode } = req.body || {};
+    // Devices are linked by an administrator only (Admin Panel → Link device), so a
+    // leaked device code can never be used to claim someone else's unit.
+    const { username, email, password } = req.body || {};
     const u = String(username || "").trim().toLowerCase();
     const e = normEmail(email);
     if (!USERNAME_RE.test(u)) return res.status(400).json({ error: "Username must be 3–32 characters: letters, numbers, dot, dash or underscore." });
@@ -486,15 +488,9 @@ app.post(
     if (await db.one("SELECT 1 FROM accounts WHERE username = $1", [u])) return res.status(409).json({ error: "That username is already taken." });
     if (await db.one("SELECT 1 FROM accounts WHERE lower(email) = $1", [e])) return res.status(409).json({ error: "That email address is already registered." });
 
-    let pairDev = null;
-    if (deviceCode && String(deviceCode).trim()) {
-      pairDev = await db.one("SELECT id, owner FROM device WHERE pair_hash = $1", [await pairTag(deviceCode)]);
-      if (!pairDev) return res.status(404).json({ error: "Device code not recognised. Check the code and make sure the Pi is running." });
-      if (pairDev.owner) return res.status(409).json({ error: "That device is already linked to another account." });
-    }
     let stale = [];
     await db.tx(async (client) => {
-      stale = await purgeAccountData(client, u, pairDev ? [pairDev.id] : []);
+      stale = await purgeAccountData(client, u);
     });
     removePhotos(stale).catch(() => {});
     const acc = await db.one(
@@ -503,7 +499,6 @@ app.post(
       [u, await bcrypt.hash(String(password), 10), e]
     );
     if (!acc) return res.status(409).json({ error: "That username or email is already registered." });
-    if (pairDev) await db.query("UPDATE device SET owner = $1 WHERE id = $2 AND owner IS NULL", [u, pairDev.id]);
 
     let emailSent = true;
     try {
@@ -512,8 +507,8 @@ app.post(
       emailSent = false;
       console.error("[mail]", err.message);
     }
-    logActivity({ username: u, role: "user", action: "Register", module: "Accounts", description: `Registered with ${e}${pairDev ? " and linked a device" : ""}`, ip: req.ip });
-    notify(await adminUsernames(), { type: "account", title: "New user registered", message: `${u} (${e}) created an account and is verifying their email.`, link: "admin" });
+    logActivity({ username: u, role: "user", action: "Register", module: "Accounts", description: `Registered with ${e}`, ip: req.ip });
+    notify(await adminUsernames(), { type: "account", title: "New user registered", message: `${u} (${e}) created an account and is verifying their email. Link their device from the Admin Panel.`, link: "admin" });
     broadcast("accounts_changed", {});
     res.status(201).json({ ok: true, email: e, emailSent });
   })
@@ -701,13 +696,12 @@ app.get(
     const rows = await db.many(
       `SELECT a.username, a.role, a.active, a.created_at, a.email, a.email_verified, a.must_change_password,
               a.temp_password_expires_at, a.last_login_at,
-              (SELECT COUNT(*)::int FROM trigger_events t
-                WHERE t.requested_by = a.username AND t.source = 'manual'
-                  AND t.created_at >= a.created_at) AS triggers_fired,
+              d.id AS device_id, d.name AS device_name, d.ip AS device_ip, d.online AS device_online, d.last_seen AS device_last_seen,
               (SELECT MAX(t.created_at) FROM trigger_events t
                                 WHERE t.requested_by = a.username
                   AND t.created_at >= a.created_at) AS last_activity
          FROM accounts a
+         LEFT JOIN LATERAL (SELECT * FROM device WHERE owner = a.username ORDER BY id LIMIT 1) d ON true
         ORDER BY a.created_at ASC, a.username ASC`
     );
     res.json(
@@ -721,8 +715,10 @@ app.get(
         mustChangePassword: !!a.must_change_password,
         tempPasswordExpiresAt: a.temp_password_expires_at || null,
         lastLoginAt: a.last_login_at || null,
-        triggersFired: a.triggers_fired,
         lastActivity: a.last_activity || a.last_login_at || null,
+        device: a.device_id
+          ? { id: a.device_id, name: a.device_name || null, ip: a.device_ip || null, online: !!a.device_online, lastSeen: a.device_last_seen || null }
+          : null,
       }))
     );
   })
@@ -764,7 +760,7 @@ app.post(
     if (r === "user" && deviceCode && String(deviceCode).trim()) {
       pairDev = await db.one("SELECT id, owner FROM device WHERE pair_hash = $1", [await pairTag(deviceCode)]);
       if (!pairDev) return res.status(404).json({ error: "Device code not recognised. Check the code and make sure the Pi is running." });
-      if (pairDev.owner) return res.status(409).json({ error: `That device is already linked to "${pairDev.owner}". Delete that account first.` });
+      if (pairDev.owner) return res.status(409).json({ error: `That device is already linked to "${pairDev.owner}". Unlink it there first.` });
     }
     // A brand-new account must start empty: clear any records left under this name
     // (and anything the Pi collected while it had no owner).
@@ -780,7 +776,7 @@ app.post(
       [u, await bcrypt.hash(crypto.randomBytes(24).toString("hex"), 10), r, e]
     );
     if (!inserted) return res.status(409).json({ error: "That username already exists" });
-    if (pairDev) await db.query("UPDATE device SET owner = $1 WHERE id = $2 AND owner IS NULL", [u, pairDev.id]);
+    if (pairDev) await db.query("UPDATE device SET owner = $1, last_owner = $1 WHERE id = $2 AND owner IS NULL", [u, pairDev.id]);
     const sent = await issueTempPassword(u, e, req.user.username);
     logReq(req, {
       action: "Create account",
@@ -791,6 +787,82 @@ app.post(
     notify((await adminUsernames()).filter((a) => a !== req.user.username), { type: "account", title: "Account created", message: `${req.user.username} created the ${r} account "${u}".`, link: "admin" });
     broadcast("accounts_changed", {});
     res.status(201).json({ username: u, role: r, active: true, email: e, deviceLinked: !!pairDev, ...sent });
+  })
+);
+
+// Removes everything a device recorded (used before handing it to a different account).
+async function purgeDeviceData(client, devId) {
+  const dets = (await client.query("SELECT id, photo_path FROM detections WHERE device_id = $1", [devId])).rows;
+  await client.query("DELETE FROM commands WHERE device_id = $1", [devId]);
+  await client.query("DELETE FROM trigger_events WHERE device_id = $1 OR detection_id = ANY($2::text[])", [devId, dets.map((d) => d.id)]);
+  await client.query("DELETE FROM detections WHERE device_id = $1", [devId]);
+  await client.query("DELETE FROM weekly_reports WHERE device_id = $1", [devId]);
+  return dets.map((d) => d.photo_path).filter(Boolean);
+}
+
+// Devices that are not linked to any account, for the Admin Panel's Link device window.
+app.get(
+  "/api/admin/devices/unlinked",
+  requireUser,
+  requireAdmin,
+  wrap(async (req, res) => {
+    const rows = await db.many("SELECT id, name, ip, online, last_seen, last_owner FROM device WHERE owner IS NULL ORDER BY online DESC, id");
+    res.json(rows.map((d) => ({ id: d.id, name: d.name || `Device ${d.id}`, ip: d.ip || null, online: !!d.online, lastSeen: d.last_seen || null, lastOwner: d.last_owner || null })));
+  })
+);
+
+// Admin links a device to a user account, by picking it from the list or by its device code.
+app.post(
+  "/api/accounts/:username/link-device",
+  requireUser,
+  requireAdmin,
+  wrap(async (req, res) => {
+    const u = req.params.username.toLowerCase();
+    const acc = await db.one("SELECT username, role FROM accounts WHERE username = $1", [u]);
+    if (!acc) return res.status(404).json({ error: "Account not found" });
+    if (acc.role !== "user") return res.status(400).json({ error: "Only User accounts can have a device." });
+    if (await db.one("SELECT 1 FROM device WHERE owner = $1", [u])) return res.status(409).json({ error: "This account already has a device. Unlink it first." });
+    const { deviceId, deviceCode } = req.body || {};
+    let dev = null;
+    if (deviceCode && String(deviceCode).trim()) {
+      dev = await db.one("SELECT id, owner, last_owner FROM device WHERE pair_hash = $1", [await pairTag(deviceCode)]);
+      if (!dev) return res.status(404).json({ error: "Device code not recognised. Check the code and make sure the Pi is running." });
+    } else if (deviceId != null) {
+      dev = await db.one("SELECT id, owner, last_owner FROM device WHERE id = $1", [Number(deviceId)]);
+      if (!dev) return res.status(404).json({ error: "Device not found." });
+    } else {
+      return res.status(400).json({ error: "Choose a device or enter its device code." });
+    }
+    if (dev.owner) return res.status(409).json({ error: `That device is already linked to "${dev.owner}". Unlink it there first.` });
+    // A device handed to a different account starts empty; relinking to the same account keeps its history.
+    let photos = [];
+    await db.tx(async (client) => {
+      if (dev.last_owner !== u) photos = await purgeDeviceData(client, dev.id);
+      await client.query("UPDATE device SET owner = $1, last_owner = $1 WHERE id = $2 AND owner IS NULL", [u, dev.id]);
+    });
+    removePhotos(photos).catch(() => {});
+    logReq(req, { action: "Link device", module: "Device", description: `Linked device ${dev.id} to "${u}"` });
+    notify([u], { type: "device", title: "Device linked", message: "Your RatAvert unit is now linked to your account. Detections will appear on your dashboard.", link: "dashboard" });
+    broadcast("status", await deviceStatusPayload(dev.id), dev.id);
+    broadcast("accounts_changed", {});
+    res.json({ ok: true, deviceId: dev.id });
+  })
+);
+
+// Admin unlinks a user's device. The account's past detections are kept.
+app.post(
+  "/api/accounts/:username/unlink-device",
+  requireUser,
+  requireAdmin,
+  wrap(async (req, res) => {
+    const u = req.params.username.toLowerCase();
+    const dev = await db.one("UPDATE device SET owner = NULL, last_owner = owner WHERE owner = $1 RETURNING id", [u]);
+    if (!dev) return res.status(404).json({ error: "This account has no linked device." });
+    logReq(req, { action: "Unlink device", module: "Device", description: `Unlinked device ${dev.id} from "${u}"` });
+    notify([u], { type: "device", title: "Device unlinked", message: "An administrator unlinked your RatAvert unit. Contact your administrator for help.", link: "dashboard" });
+    broadcast("status", await deviceStatusPayload(dev.id), dev.id);
+    broadcast("accounts_changed", {});
+    res.json({ ok: true });
   })
 );
 

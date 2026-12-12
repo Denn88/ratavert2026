@@ -98,6 +98,9 @@ export const api = {
 
   getAccounts: () => request("/api/accounts"),
   createAccount: (username, email, role, deviceCode) => request("/api/accounts", { method: "POST", body: { username, email, role, deviceCode } }),
+  getUnlinkedDevices: () => request("/api/admin/devices/unlinked"),
+  linkDevice: (username, body) => request(`/api/accounts/${encodeURIComponent(username)}/link-device`, { method: "POST", body }),
+  unlinkDevice: (username) => request(`/api/accounts/${encodeURIComponent(username)}/unlink-device`, { method: "POST" }),
   sendTempPassword: (username) => request(`/api/accounts/${encodeURIComponent(username)}/temp-password`, { method: "POST" }),
   patchAccount: (username, patch) => request(`/api/accounts/${encodeURIComponent(username)}`, { method: "PATCH", body: patch }),
   deleteAccount: (username, password) => request(`/api/accounts/${encodeURIComponent(username)}`, { method: "DELETE", body: { password } }),

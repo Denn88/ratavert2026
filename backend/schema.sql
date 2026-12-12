@@ -40,7 +40,8 @@ CREATE TABLE IF NOT EXISTS device (
   device_key      text,
   detecting       boolean DEFAULT true,
   reserved_owner  text,
-  pair_hash       text
+  pair_hash       text,
+  last_owner      text
 );
 
 -- ── Global settings ─────────────────────────────────────────────────────────
