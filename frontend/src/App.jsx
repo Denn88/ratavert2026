@@ -1959,6 +1959,7 @@ function AccountsPage({ accounts, loading, currentUser, onCreate, onSetRole, onT
   const [menuFor, setMenuFor] = useState(null); // username whose "⋯" menu is open
   const [linkFor, setLinkFor] = useState(null); // { username, devices, pick, code, err, busy, loading }
   const [unlinkFor, setUnlinkFor] = useState(null); // { username, err }
+  const [tempFor, setTempFor] = useState(null); // { username, email, busy } — confirm before sending
   const [query, setQuery] = useState("");
   const [view, setViewState] = useState(() => {
     try { return { filter: "all", sort: "az", ...JSON.parse(localStorage.getItem("rv-acct-view") || "{}") }; }
@@ -2053,7 +2054,7 @@ function AccountsPage({ accounts, loading, currentUser, onCreate, onSetRole, onT
               {menuFor === acc.username && (
                 <div className="acct-menu" role="menu">
                   <button role="menuitem" onClick={() => { setMenuFor(null); setEmailEdit({ username: acc.username, value: acc.email || "", err: "" }); }}>Edit email</button>
-                  <button role="menuitem" disabled={!acc.email} title={acc.email ? "" : "Add an email first"} onClick={() => { setMenuFor(null); sendTemp(acc); }}>Send temp password</button>
+                  <button role="menuitem" disabled={!acc.email} title={acc.email ? "" : "Add an email first"} onClick={() => { setMenuFor(null); setTempFor({ username: acc.username, email: acc.email, busy: false }); }}>Send temp password</button>
                   {d ? <button role="menuitem" onClick={() => { setMenuFor(null); setUnlinkFor({ username: acc.username, err: "" }); }}>Unlink device</button>
                      : acc.role === "user" && <button role="menuitem" onClick={() => openLink(acc)}>Link device</button>}
                   <button role="menuitem" onClick={() => { setMenuFor(null); onToggleActive(acc.username, !acc.active); }}>{acc.active ? "Deactivate" : "Reactivate"}</button>
@@ -2083,8 +2084,10 @@ function AccountsPage({ accounts, loading, currentUser, onCreate, onSetRole, onT
     }
   }
   async function sendTemp(acc) {
+    setTempFor({ ...acc, busy: true });
     try { const r = await onSendTemp(acc.username); setResult({ username: acc.username, email: acc.email, ...r, resent: true }); }
     catch (x) { setResult({ username: acc.username, error: x.message }); }
+    finally { setTempFor(null); }
   }
   async function saveEmail() {
     try { await onSetEmail(emailEdit.username, emailEdit.value.trim().toLowerCase()); setEmailEdit(null); }
@@ -2178,6 +2181,19 @@ function AccountsPage({ accounts, loading, currentUser, onCreate, onSetRole, onT
             <div className="modal-actions">
               <button className="deact-btn" onClick={() => setLinkFor(null)} disabled={linkFor.busy}>Cancel</button>
               <button className="react-btn" onClick={confirmLink} disabled={linkFor.busy}>{linkFor.busy ? "Linking…" : "Link device"}</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {tempFor && (
+        <div className="modal-back" onClick={() => !tempFor.busy && setTempFor(null)}>
+          <div className="modal-box" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-title" style={{ color: "var(--text)" }}>Send a temporary password?</div>
+            <div className="modal-text">A new temporary password will be emailed to <b>{tempFor.email}</b>. <b>{tempFor.username}</b>'s current password will stop working right away, and they will be signed out and asked to set a new password at their next sign-in.</div>
+            <div className="modal-actions">
+              <button className="deact-btn" onClick={() => setTempFor(null)} disabled={tempFor.busy}>Cancel</button>
+              <button className="react-btn" onClick={() => sendTemp(tempFor)} disabled={tempFor.busy}>{tempFor.busy ? "Sending…" : "Send temp password"}</button>
             </div>
           </div>
         </div>
