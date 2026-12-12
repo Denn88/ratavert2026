@@ -30,3 +30,13 @@ services:
         sync: false
       - key: CORS_ORIGIN
         sync: false
+      - key: APP_URL
+        value: https://ratavert.me
+      - key: BREVO_API_KEY
+        sync: false
+      - key: MAIL_FROM_EMAIL
+        sync: false
+      - key: MAIL_FROM_NAME
+        value: RatAvert
+      - key: SEED_ADMIN_EMAIL
+        sync: false
