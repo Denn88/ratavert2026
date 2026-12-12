@@ -897,7 +897,7 @@ function LandingPage({ onLogin, onRegister, theme, onToggleTheme }) {
     { src: "/screens/triggers.jpg", t: "Triggers", d: "User view: arm or disarm each deterrent and test-fire it" },
     { src: "/screens/activity-photos.jpg", t: "Detection photos", d: "User view: every detection photographed with time and confidence" },
     { src: "/screens/analytics.jpg", t: "Analytics", d: "User view: detection frequency, confidence, deterrent distribution, CSV export" },
-    { src: "/screens/admin-panel.jpg", t: "Admin Panel", d: "Administrator view: accounts, temporary passwords, roles, status" },
+    { src: "/screens/admin-panel.jpg", t: "Admin Panel", d: "Administrator view: search, filter and sort accounts, link devices, temporary passwords" },
     { src: "/screens/activity-logs.jpg", t: "Activity Logs", d: "Administrator view: searchable, read-only audit trail" },
     { src: "/screens/device-reports.jpg", t: "Device Reports", d: "Administrator view: weekly device report snapshots" },
   ];

@@ -30,7 +30,7 @@ frontend/  React + Vite single-page web app (Vercel, ratavert.me)
 | Role | What they can do |
 |---|---|
 | **User** (device owner) | Register and verify email, view the dashboard of their own Pi, test-fire and arm/disarm deterrents, view activity and detection photos, analytics, turn detection on/off, receive real-time notifications, change password |
-| **Administrator** | Create, edit, deactivate and delete accounts (temporary passwords are emailed automatically), view weekly device reports, view and search the activity logs / audit trail, receive system notifications |
+| **Administrator** | Create, edit, deactivate and delete accounts (temporary passwords are emailed automatically), link and unlink RatAvert devices, view weekly device reports, view and search the activity logs / audit trail, receive system notifications |
 | **Device** (Raspberry Pi) | Authenticates with a device key; sends heartbeats, detections and photos; receives deterrent commands |
 
 ## Features and modules
@@ -71,10 +71,10 @@ frontend/  React + Vite single-page web app (Vercel, ratavert.me)
 - **Activity (user)** – full event log and photo gallery of detections with a photo detail pop-up.
 - **Analytics (user)** – detection frequency, deterrence effectiveness and confidence distribution.
 - **Settings (all)** – account information, detection on/off, change password.
-- **Admin Panel** – account management (create with temporary password, role, activate/deactivate, edit email, delete with admin-password confirmation, device pairing code).
+- **Admin Panel** – the administrator's own account on top; search, filter (All / No device / Linked) and sort (name, newest, oldest, last sign-in) all other accounts; accounts without a device are highlighted. Per account: role, plus a ⋯ menu to edit the email, send a new temporary password (with confirmation), link or unlink a device, deactivate/reactivate, and delete (with admin-password confirmation).
 - **Device Reports (admin)** – stored weekly snapshots per device, generated automatically or on demand.
 - **Activity Logs (admin)** – audit trail described above.
-- **Device pairing** – a Pi sends a secret pairing code; entering that code during registration or account creation links the Pi to the account.
+- **Device linking (admin only)** – a Pi sends a secret pairing code. Only the administrator links a device: by choosing it from the list of unlinked devices, or by entering its code when creating an account. Unlinking keeps the user's history; linking a device to a different user clears the previous user's data on it first.
 - **Raspberry Pi client** – YOLOv8n NCNN inference, photo upload, heartbeats, command polling (`pi/`).
 
 ## Technologies
@@ -118,7 +118,7 @@ cd ratavert2026
 ### 2. Database setup
 1. Create a Supabase project (or a local PostgreSQL database).
 2. Open **SQL Editor** and run [`backend/schema.sql`](backend/schema.sql).
-3. Nothing else is needed: at every start the backend applies [`backend/migrations/*.sql`](backend/migrations) automatically (they are idempotent). These create `email_tokens`, `notifications`, the append-only `activity_logs` table and the new account columns.
+3. Nothing else is needed: at every start the backend applies [`backend/migrations/*.sql`](backend/migrations) automatically (they are idempotent). These create `email_tokens`, `notifications`, the append-only `activity_logs` table, the new account columns, and `device.last_owner` (keeps a user's history when their device is unlinked).
 4. In Supabase **Storage**, create a **private** bucket named `photos`.
 
 Tables: `accounts`, `device`, `settings`, `detections`, `trigger_events`, `commands`, `weekly_reports`, `notifications`, `activity_logs`, `email_tokens`, `app_meta`.
@@ -182,7 +182,7 @@ Open http://localhost:5173 and sign in with the seed admin. Without an email API
 - Add every frontend domain to `CORS_ORIGIN` on Render.
 
 ### 6. Connect the Raspberry Pi
-See [`pi/`](pi): copy the folder to the Pi and run `bash install.sh --device-key YOUR_DEVICE_KEY --backend https://ratavert-backend.onrender.com`. The installer registers a systemd service so the client starts on boot. The Pi prints a pairing code; enter it when registering (or when the admin creates the account) to link the device.
+See [`pi/`](pi): copy the folder to the Pi and run `bash install.sh --device-key YOUR_DEVICE_KEY --backend https://ratavert-backend.onrender.com`. The installer registers a systemd service so the client starts on boot. The Pi prints a pairing code; the administrator uses it (or picks the device from the unlinked list) in the Admin Panel to link it to an account.
 
 ## API overview
 
